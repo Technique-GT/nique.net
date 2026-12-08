@@ -104,17 +104,19 @@ export function ArticleTable({
     currentUserId,
 }: ArticleTableProps) {
     const handleViewOnTechnique = (article: Article) => {
-    if (article.status !== "published" || !article.slug) return;
-    const rawUrl =
-        import.meta.env.VITE_FRONTEND_URL ||
-        (import.meta.env.PROD ? "https://nique.net" : "http://localhost:5173");
-    const baseUrl = rawUrl.replace(/\/+$/, "");
-    window.open(
-        `${baseUrl}/articles/${article.slug}`,
-        "_blank",
-        "noopener,noreferrer",
-    );
-};
+        if (article.status !== "published" || !article.slug) return;
+        const rawUrl =
+            import.meta.env.VITE_FRONTEND_URL ||
+            (import.meta.env.PROD
+                ? "https://nique.net"
+                : "http://localhost:5173");
+        const baseUrl = rawUrl.replace(/\/+$/, "");
+        window.open(
+            `${baseUrl}/articles/${article.slug}`,
+            "_blank",
+            "noopener,noreferrer",
+        );
+    };
 
     if (loading) {
         return (
