@@ -35,7 +35,7 @@ function Contact() {
                     Contact <i>The Technique</i>
                 </h1>
 
-                <section className="content-stack">
+                <section className="content-stack space-y-1">
                     <p>
                         Contact {renderEmailLink(general.tips)} for all story
                         tips and inquiries.

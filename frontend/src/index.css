@@ -25,6 +25,7 @@
         margin-inline: auto;
         width: 40%;
         padding: 1.25rem;
+        line-height: 1.35;
     }
     .content-stack {
         display: flex;
