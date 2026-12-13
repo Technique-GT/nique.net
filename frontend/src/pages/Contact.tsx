@@ -3,26 +3,27 @@ import { general, gtStaff, niqueStaff } from "../types/contact-emails";
 
 function renderEmailLink(email: string, text?: string) {
     return (
-        <>
-            {" "}
-            <a
-                href={`mailto:${email}`}
-                className="text-nique-blue underline hover:text-nique-light-blue"
-            >
-                {text || email}
-            </a>
-        </>
+        <a
+            href={`mailto:${email}`}
+            className="text-nique-blue underline hover:text-nique-light-blue"
+        >
+            {text || email}
+        </a>
     );
 }
 
 function listStaff(
     staff: Record<string, { role: string; name: string; email: string }>,
 ) {
-    return Object.values(staff).map(({ role, name, email }) => (
-        <p key={role}>
-            {role}:{renderEmailLink(email, name)}
-        </p>
-    ));
+    return (
+        <ul>
+            {Object.values(staff).map(({ role, name, email }) => (
+                <li key={role}>
+                    {role}: {renderEmailLink(email, name)}
+                </li>
+            ))}
+        </ul>
+    );
 }
 
 function Contact() {
@@ -36,23 +37,22 @@ function Contact() {
 
                 <section className="content-stack">
                     <p>
-                        Contact{renderEmailLink(general.tips)} for all story
+                        Contact {renderEmailLink(general.tips)} for all story
                         tips and inquiries.
                     </p>
                     <p>
                         To submit a letter to the editor contact{" "}
-                        {niqueStaff.opinions.name}, our Opinions Editor, at
+                        {niqueStaff.opinions.name}, our Opinions Editor, at{" "}
                         {renderEmailLink(niqueStaff.opinions.email)}.
                     </p>
                     <p>
                         If you are interested in contributing to{" "}
-                        <i>The Technique</i> contact
+                        <i>The Technique</i> contact{" "}
                         {renderEmailLink(general.hello)} and join our Slack at{" "}
                         <a
                             href="https://gt-technique.slack.com"
-                            target="_blank"
                             rel="noopener noreferrer"
-                            className="text-nique-blue underline hover:text-nique-light-blue"
+                            className="underline"
                         >
                             gt-technique.slack.com
                         </a>{" "}
@@ -60,7 +60,7 @@ function Contact() {
                         searching "The Technique".
                     </p>
                     <p>
-                        For advertising inquiries, contact
+                        For advertising inquiries, contact{" "}
                         {renderEmailLink(general.ads)}.
                     </p>
                     <p>
@@ -69,7 +69,7 @@ function Contact() {
                     </p>
                 </section>
 
-                <h1 className="content-section-heading">Staff Contacts</h1>
+                <h1>Staff Contacts</h1>
                 {listStaff(niqueStaff)}
 
                 <h1>Georgia Tech Administrative Staff</h1>
