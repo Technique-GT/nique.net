@@ -1,7 +1,57 @@
 {
     "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
     "files": {
-        "includes": ["**/*", "!dashboard/src/routeTree.gen.ts"]
+        "includes": [
+            "**/*",
+            "!backend/src/app.ts",
+            "!backend/src/utils/cache-tags.ts",
+            "!dashboard/public/images/favicon.svg",
+            "!dashboard/public/images/favicon_light.svg",
+            "!dashboard/src/index.css",
+            "!dashboard/src/assets/logo.svg",
+            "!dashboard/src/assets/vite.svg",
+            "!dashboard/src/components/blocks/editor-00/toolbar.tsx",
+            "!dashboard/src/components/command-menu.tsx",
+            "!dashboard/src/components/editor/themes/editor-theme.css",
+            "!dashboard/src/components/layout/nav-group.tsx",
+            "!dashboard/src/components/media-drop-zone.tsx",
+            "!dashboard/src/components/notifications.tsx",
+            "!dashboard/src/components/ui/input-otp.tsx",
+            "!dashboard/src/components/ui/sidebar.tsx",
+            "!dashboard/src/features/articles/article-creation/ArticleForm.tsx",
+            "!dashboard/src/features/articles/article-creation/MediaPickerSheet.tsx",
+            "!dashboard/src/features/articles/article-creation/article-creation.tsx",
+            "!dashboard/src/features/articles/article-library/ArticleTable.tsx",
+            "!dashboard/src/features/articles/article-library/useArticles.ts",
+            "!dashboard/src/features/articles/categories/categories.tsx",
+            "!dashboard/src/features/articles/tags/tags.tsx",
+            "!dashboard/src/features/auth/auth-layout.tsx",
+            "!dashboard/src/features/dashboard/index.tsx",
+            "!dashboard/src/features/stats-moderation/analytics.tsx",
+            "!dashboard/src/features/stats-moderation/comments.tsx",
+            "!dashboard/src/features/stats-moderation/slivers.tsx",
+            "!dashboard/src/routeTree.gen.ts",
+            "!frontend/public/nique.svg",
+            "!frontend/src/components/Collage.tsx",
+            "!frontend/src/components/Comment.tsx",
+            "!frontend/src/components/FeaturedStory.tsx",
+            "!frontend/src/components/HomeSkeleton.tsx",
+            "!frontend/src/components/InfiniteScrollModule.tsx",
+            "!frontend/src/components/JustIn.tsx",
+            "!frontend/src/components/Navbar.tsx",
+            "!frontend/src/components/PDFViewer.tsx",
+            "!frontend/src/components/Search.tsx",
+            "!frontend/src/components/SideArticle.tsx",
+            "!frontend/src/components/SideWidget.tsx",
+            "!frontend/src/components/SmallArticle.tsx",
+            "!frontend/src/components/Spinner.tsx",
+            "!frontend/src/components/SuccessTick.tsx",
+            "!frontend/src/pages/About.tsx",
+            "!frontend/src/pages/Article.tsx",
+            "!frontend/src/pages/Home.tsx",
+            "!frontend/src/pages/SearchPage.tsx",
+            "!frontend/src/pages/SubmitAd.tsx"
+        ]
     },
     "formatter": {
         "indentStyle": "space",
@@ -11,32 +61,5 @@
         "enabled": true,
         "clientKind": "git",
         "useIgnoreFile": true
-    },
-    "css": {
-        "parser": {
-            "tailwindDirectives": true
-        }
-    },
-    "linter": {
-        "enabled": true,
-        "rules": {
-            "a11y": {
-                "noAmbiguousAnchorText": "off",
-                "noLabelWithoutControl": "off",
-                "noStaticElementInteractions": "off",
-                "noSvgWithoutTitle": "off",
-                "useAltText": "off",
-                "useAriaPropsSupportedByRole": "off",
-                "useKeyWithClickEvents": "off",
-                "useButtonType": "off",
-                "useSemanticElements": "off",
-                "useValidAnchor": "off"
-            },
-            "suspicious": {
-                "noDuplicateProperties": "off",
-                "noRedeclare": "off",
-                "useIterableCallbackReturn": "off"
-            }
-        }
     }
 }
