@@ -1,9 +1,26 @@
+/**
+ * Represents a staff member's public contact information.
+ */
 export interface Staff {
+    /**
+     * The staff member's display name.
+     */
     name: string;
+
+    /**
+     * The email address used to contact the staff member.
+     */
     email: string;
+
+    /**
+     * The staff member's role or position.
+     */
     role: string;
 }
 
+/**
+ * Public contact information for The Technique staff.
+ */
 export const niqueStaff = {
     editor: {
         name: "Kingston Barber",
@@ -62,6 +79,9 @@ export const niqueStaff = {
     },
 } satisfies Record<string, Staff>;
 
+/**
+ * Public contact information for Georgia Tech administrative staff.
+ */
 export const gtStaff = {
     director: {
         name: "Mac Pitts",
@@ -70,6 +90,9 @@ export const gtStaff = {
     },
 } satisfies Record<string, Staff>;
 
+/**
+ * General-purpose email addresses used by The Technique.
+ */
 export const general = {
     tips: "tips@nique.net",
     ads: "ads@nique.net",

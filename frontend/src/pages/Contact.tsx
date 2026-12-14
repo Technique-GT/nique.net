@@ -1,6 +1,13 @@
 import Navbar from "../components/Navbar";
 import { general, gtStaff, niqueStaff } from "../types/contact-emails";
 
+/**
+ * Creates a mailto link for an email address.
+ *
+ * @param {string} email - The email address used by the link.
+ * @param {string} [text] - Optional text to display instead of the email address.
+ * @return {JSX.Element} An anchor element that opens the email address in the user's mail client.
+ */
 function renderEmailLink(email: string, text?: string) {
     return (
         <a
@@ -12,6 +19,12 @@ function renderEmailLink(email: string, text?: string) {
     );
 }
 
+/**
+ * Creates an unordered list of staff contacts.
+ *
+ * @param {Record<string, { role: string, name: string, email: string }>} staff - Staff contacts keyed by role category.
+ * @return {JSX.Element} A list of staff roles and linked names.
+ */
 function listStaff(
     staff: Record<string, { role: string; name: string; email: string }>,
 ) {
@@ -26,6 +39,11 @@ function listStaff(
     );
 }
 
+/**
+ * Renders the public contact page for The Technique.
+ *
+ * @return {JSX.Element} The contact page content.
+ */
 function Contact() {
     return (
         <>

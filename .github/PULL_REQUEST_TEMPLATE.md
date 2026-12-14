@@ -1,11 +1,13 @@
 ## Summary
 
-<!-- Describe the changes and their motivation. -->
+<!-- What changed, why, and any related issue (e.g. Fixes #123). -->
 
-## Verification
+## Validation / Review
 
-Run these checks from the repository root and check each box after it passes:
+Complete the following checklist before submitting your PR.
 
-- [ ] For each edited file excluded in `biome.json`, remove its exclusion and fix it to pass Biome
-- [ ] `npm run check` — Biome linting, formatting, and import checks
-- [ ] `npm run knip` — check for unused files, exports, and dependencies; review any findings
+- [ ] New or changed functions have useful [JSDoc documentation](https://jsdoc.app/about-getting-started.html)
+- [ ] Related documentation is updated
+- [ ] If touched files are listed in [knip.json](../knip.json) or [biome.json](../biome.json), remove their exceptions and resolve any resulting findings
+- [ ] Run [`npm run check`](../README.md#linting-formatting-and-unused-code-checks) and ensure there are no errors
+- [ ] Run [`npm run knip`](../README.md#linting-formatting-and-unused-code-checks) and ensure there are no errors
