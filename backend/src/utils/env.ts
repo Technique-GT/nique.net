@@ -12,16 +12,16 @@ const optionalString = z
 
 export const env = z
     .object({
-        ATLAS_URI: z.string().min(1),
-        MONGO_DB_NAME: z.string().min(1).default("test"),
+        ATLAS_URI: z.string().min(1).default("mongodb://mongodb:27017"),
+        MONGO_DB_NAME: z.string().min(1).default("nique_dev"),
         PORT: z.coerce.number().int().min(1).max(65535).default(5050),
-        JWT_TOKEN: z.string().min(1),
+        JWT_TOKEN: z.string().min(1).default("local-dev-only-placeholder"),
         GOOGLE_CLIENT_ID: optionalString,
         GOOGLE_CLIENT_SECRET: optionalString,
         GOOGLE_REDIRECT_URI: optionalString,
         CLIENT_URLS: z.string().optional(),
         LOG_LEVEL: z.string().optional(),
-        NODE_ENV: z.string().optional(),
+        NODE_ENV: z.string().optional().default("development"),
         CLOUDFLARE_ZONE_ID: optionalString,
         CLOUDFLARE_API_TOKEN: optionalString,
         CLOUDFLARE_PURGE_ENABLED: z.coerce.boolean().optional().default(false),
