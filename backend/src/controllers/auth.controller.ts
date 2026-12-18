@@ -9,6 +9,7 @@ import {
 } from "../middleware/auth.middleware";
 import RevokedToken from "../models/RevokedToken";
 import User from "../models/User";
+import { env } from "../utils/env";
 import { hashToken, safeErrorResponse } from "../utils/security";
 
 type GoogleProfile = {
@@ -25,7 +26,7 @@ const OAUTH_STATE_COOKIE = "oauth_state";
 const OAUTH_REDIRECT_COOKIE = "oauth_redirect";
 
 const getCookieOptions = () => {
-    const isProd = process.env.NODE_ENV === "production";
+    const isProd = env.NODE_ENV === "production";
     return {
         httpOnly: true,
         secure: isProd,
@@ -37,7 +38,7 @@ const getCookieOptions = () => {
 const generateToken = (user: any) => {
     return jwt.sign(
         { id: user._id, name: user.name, isAdmin: user.isAdmin },
-        process.env.JWT_TOKEN as string,
+        env.JWT_TOKEN,
         {
             expiresIn: "7d",
         },
@@ -349,7 +350,7 @@ export const googleAuthCallback = async (
  * Returns 404 in production so the route is completely hidden.
  */
 export const devLogin = async (req: Request, res: Response): Promise<void> => {
-    if (process.env.NODE_ENV === "production") {
+    if (env.NODE_ENV === "production") {
         res.status(404).json({ message: "Not found" });
         return;
     }

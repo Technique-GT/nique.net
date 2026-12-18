@@ -3,6 +3,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import RevokedToken from "../src/models/RevokedToken";
+import { env } from "../src/utils/env";
 import { hashToken } from "../src/utils/security";
 
 const app = createApp();
@@ -13,7 +14,7 @@ const generateToken = (payload: {
     name: string;
     isAdmin: boolean;
 }) => {
-    return jwt.sign(payload, process.env.JWT_TOKEN || "test-secret", {
+    return jwt.sign(payload, env.JWT_TOKEN, {
         expiresIn: "1h",
     });
 };
