@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"commentId":{"$numberInt":"1"},"deviceId":{"$numberInt":"1"}},"name":"commentId_1_deviceId_1","unique":true}],"uuid":"ab13120fa64e4979a2e1fb09c095d5b8","collectionName":"commentreactions","type":"collection"}
