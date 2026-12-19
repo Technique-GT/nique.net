@@ -809,8 +809,17 @@ export const getArticleById = async (
     res: Response,
 ): Promise<void> => {
     try {
+        const id = toObjectId(req.params.id);
+        if (!id) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid article ID",
+            });
+            return;
+        }
+
         const article = await populateArticle(
-            Article.findOne({ _id: req.params.id, published: true }),
+            Article.findOne({ _id: id, published: true }),
         );
 
         if (!article) {
@@ -838,6 +847,13 @@ export const getArticleBySlug = async (
 ): Promise<void> => {
     try {
         const { slug } = req.params;
+        if (typeof slug !== "string") {
+            res.status(400).json({
+                success: false,
+                message: "Invalid article slug",
+            });
+            return;
+        }
 
         const article = await populateArticle(
             Article.findOne({ slug, published: true }),
@@ -869,8 +885,17 @@ export const incrementArticleView = async (
     try {
         applyNoStoreHeaders(res);
 
+        const id = toObjectId(req.params.id);
+        if (!id) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid article ID",
+            });
+            return;
+        }
+
         const article = await Article.findOneAndUpdate(
-            { _id: req.params.id, published: true },
+            { _id: id, published: true },
             { $inc: { viewCount: 1 } },
             { new: true },
         ).select("_id");
