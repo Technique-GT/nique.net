@@ -3,14 +3,14 @@ import mongoose from "mongoose";
 import User from "../models/User";
 import { safeErrorResponse, safeRegex } from "../utils/security";
 
-const SOCIAL_PLATFORM_HOSTS: Record<string, string> = {
+const SOCIAL_PLATFORM_HOSTS = {
     instagram: "instagram.com",
     linkedin: "linkedin.com",
     github: "github.com",
     x: "x.com",
     youtube: "youtube.com",
     facebook: "facebook.com",
-};
+} as const;
 
 type SocialPlatform = keyof typeof SOCIAL_PLATFORM_HOSTS | "website";
 type SocialLink = { platform: SocialPlatform; url: string };
