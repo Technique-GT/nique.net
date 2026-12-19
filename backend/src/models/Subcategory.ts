@@ -42,11 +42,10 @@ const SubcategorySchema = new Schema<ISubcategory>(
 
 SubcategorySchema.index({ categoryId: 1 });
 
-SubcategorySchema.pre("validate", function (next) {
+SubcategorySchema.pre("validate", function () {
     if (this.isModified("name") && !this.slug) {
         this.slug = slugify(this.name);
     }
-    next();
 });
 
 export default mongoose.model<ISubcategory>("SubCategory", SubcategorySchema);

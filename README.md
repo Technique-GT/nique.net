@@ -1,75 +1,175 @@
 # Technique Monorepo
 
-This repository is an npm-workspaces monorepo with three independently buildable apps:
+Technique is an npm-workspaces monorepo with three applications:
 
-- `frontend/`: Public-facing site (Vite + React)
-- `backend/`: API server (Express + TypeScript)
-- `dashboard/`: Authenticated editor CMS (Vite + TanStack Router)
-
-App manifests own their app-specific dependencies. Shared development configuration
-(including Biome) and the single npm lockfile live at the repository root.
+- `frontend/`: public-facing Vite and React site
+- `dashboard/`: authenticated Vite and TanStack Router content management system
+- `backend/`: Express and TypeScript API
 
 ## Setup
 
-Install all workspace dependencies once from the repository root:
+### Dev Container
+
+The recommended setup uses the VS Code Dev Containers extension and Docker. The configuration builds a Node.js 24 app container and starts a MongoDB 7.0 service. It also installs MongoDB database tools in the app container, the GitHub CLI, and VS Code extensions for Biome, MongoDB, and GitHub Pull Requests.
+
+Prerequisites:
+
+- Docker Desktop, OrbStack, or another Docker-compatible runtime
+- Visual Studio Code
+- [VS Code Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+
+Clone the repository, open it in VS Code, and run **Dev Containers: Reopen in Container** from the Command Palette:
 
 ```sh
-npm ci
+git clone <repository-url>
+cd nique.net
+code .
 ```
 
-Configure the backend environment, then run all three apps:
+Container creation installs workspace dependencies and the global Biome and Infisical CLIs. GitHub Codespaces uses the same Dev Container configuration.
+
+References:
+
+- [VS Code Dev Containers](https://code.visualstudio.com/docs/devcontainers/containers)
+- [Dev Containers specification](https://containers.dev/)
+- [Docker Compose](https://docs.docker.com/compose/)
+
+### Manual Installation
+
+Install Node.js 24, MongoDB 7.0, and the [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/) on your machine. Install the monorepo dependencies from the repository root:
 
 ```sh
-cp backend/.env.example backend/.env
+npm install
+```
+
+For local development, set `ATLAS_URI` to your MongoDB server (for a local host installation, for example, `mongodb://localhost:27017`). The backend defaults to the Dev Container hostname `mongodb`, which is not normally resolvable from your host.
+
+## Running the Application
+
+### Development
+
+Start all three applications from the repository root:
+
+```sh
 npm run dev
 ```
 
-This starts the API, public site, and dashboard at:
+This starts the API, public site, and dashboard concurrently, using local environment variables and backend defaults. By default, the backend connects to the local development database `nique_dev` at `mongodb://mongodb:27017`.
+See [backend/README.md](backend/README.md) for backend-specific environment settings and implementation details.
 
-- Backend: `http://localhost:5050`
-- Frontend: `http://localhost:5173`
-- Dashboard: `http://localhost:5174`
-
-### Run a workspace individually
+Run an individual app in its own terminal if needed:
 
 ```sh
-npm run dev:api   # backend
-npm run dev:web   # frontend
-npm run dev:dash  # dashboard
+npm run dev:api   # Backend API: http://localhost:5050
+npm run dev:web   # Public frontend: http://localhost:5173
+npm run dev:dash  # Dashboard: http://localhost:5174
 ```
 
-Build all apps with `npm run build`; run backend tests with `npm test`. For deployments,
-use the repository root as the install context and select the target workspace's build
-and start scripts. The workspace package manifest keeps each app's deploy dependencies
-separate while the root lockfile keeps installs reproducible.
+In the Dev Container, these ports are forwarded automatically. MongoDB is available to other containers at `mongodb:27017`; it is not exposed as a forwarded host port by default.
 
-## Linting, formatting, and unused-code checks
+#### Local Database
 
-Run these commands from the repository root. The tools and scripts are defined in the
-root package, so they check the monorepo rather than requiring you to enter each
-workspace.
+The Dev Container starts a MongoDB 7.0 service with persistent data in the `mongodb-data` Docker volume. The app container has the MongoDB VS Code extension and the `mongodump`/`mongorestore` database tools. `mongosh` is not installed in the app container; use the VS Code extension to browse or query documents.
 
-[Biome](https://biomejs.dev/) is the shared linter and formatter. It checks code for
-common problems and applies consistent formatting and import organization:
+To connect using the MongoDB VS Code extension, create a connection with:
+
+```text
+mongodb://mongodb:27017
+```
+
+Select the `nique_dev` database. Outside the Dev Container, use the address of your own MongoDB server (commonly `mongodb://localhost:27017`).
+
+The backend's models and database structure are documented in [backend/README.md](backend/README.md).
+
+##### Seed local development data
+
+The repository includes a local starter dataset under `localDatabase/data/nique_dev/`. It lets you develop and test without access to staging or other shared databases. Restore it after MongoDB is running:
 
 ```sh
-npm run check        # report lint, formatting, and import-organization issues
-npm run check:fix    # apply safe fixes and formatting
-npm run check:unsafe # also enable Biome's potentially unsafe fixes
+./localDatabase/seed.sh
 ```
 
-Review the changes from either fix command before committing, especially after using
-`check:unsafe`.
+The script asks for confirmation because it drops existing collections in the local `nique_dev` database before restoring the fixture. It does not target staging. Do not modify the scripts to point at a shared or production database.
 
-[Knip](https://knip.dev/) finds unused files, exports, and dependencies across the
-workspaces. Removing genuinely unused code and packages keeps the project easier to
-maintain and avoids carrying unnecessary dependencies:
+The included scripts connect to the Dev Container's MongoDB hostname. If you installed MongoDB directly on your host, restore the fixture with the local connection URI instead:
 
 ```sh
-npm run knip         # show up to five issues
-npm run knip:verbose # show the full issue list
-npm run knip:fix     # let Knip automatically fix supported findings
+mongorestore --drop --uri="mongodb://localhost:27017" --db=nique_dev localDatabase/data/nique_dev
 ```
 
-Review Knip's findings before removing code or dependencies; some files or exports may
-be used indirectly and need to be retained or configured as entry points.
+This also replaces collections in `nique_dev`; use it only against your local development database.
+
+When intentionally refreshing the checked-in starter fixture, first prepare useful test data in your local `nique_dev` database, then run the dump script from the repository root:
+
+```sh
+./localDatabase/dump.sh
+```
+
+Confirm the prompt to replace the checked-in fixture. Review the resulting files before committing: include only appropriate development/test content, and never include staging/production data, secrets, or personal information. The scripts use MongoDB Database Tools; see [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/) and [mongorestore](https://www.mongodb.com/docs/database-tools/mongorestore/) for details.
+
+### Staging
+
+`npm run staging` starts the same three applications as `npm run dev`, but injects the staging environment variables from Infisical:
+
+```sh
+npm run staging
+```
+
+This uses the staging MongoDB connection and other staging configuration supplied by Infisical. It is for testing against the staging environment, not routine local work. **Do not run local database dump or seed scripts against staging.**
+
+#### Infisical
+
+Staging access is granted by the project team. If you need access, contact [technology@nique.net](mailto:technology@nique.net). After you have been granted access, authenticate with Infisical as directed by the team (the CLI login command is `infisical login`), then run `npm run staging`.
+
+If you do not have access or are not logged in, Infisical will return an authorization or authentication error. Do not copy secrets into source files, commit them, or share them in issues or pull requests.
+
+References:
+
+- [Infisical CLI overview](https://infisical.com/docs/cli/overview)
+- [Infisical secrets management](https://infisical.com/docs/documentation/platform/secrets-management)
+
+## Build, Test, and Quality Checks
+
+Run these checks from the repository root before committing changes. They match the main checks used for pull requests:
+
+```sh
+npm run check   # Biome lint, formatting, and import checks
+npm run knip    # Find unused files, exports, and dependencies
+npm test        # Run backend API tests
+npm run build   # Type-check and build backend, frontend, and dashboard
+```
+
+`npm test` connects to MongoDB; in the Dev Container it uses the local MongoDB service and defaults to the `test` database unless `MONGO_DB_NAME` is set. Do not run tests against staging or production data.
+
+If `npm run check` reports formatting issues, `npm run check:fix` applies safe automatic fixes. Review the resulting changes before committing. `npm run check:unsafe` enables additional potentially unsafe fixes and should only be used deliberately.
+
+## Troubleshooting
+
+### Rebuild the Dev Container
+
+If container configuration changes are not applied, run **Dev Containers: Rebuild Container** from the Command Palette. Use **Dev Containers: Rebuild Without Cache** for a full image rebuild.
+
+### Dependencies are out of sync
+
+From the repository root, run:
+
+```sh
+npm install
+```
+
+For a clean lockfile install, use `npm ci`; it replaces existing `node_modules` contents.
+
+### MongoDB is unavailable
+
+Check the Compose service status and logs from the repository root:
+
+```sh
+docker compose -f .devcontainer/docker-compose.yml ps
+docker compose -f .devcontainer/docker-compose.yml logs mongodb
+```
+
+The app container waits for MongoDB's health check before it starts.
+
+### A forwarded app port is missing
+
+Open the VS Code **Ports** view and check ports `5050`, `5173`, and `5174`. If a port is missing, use **Ports: Forward a Port** and enter its number.

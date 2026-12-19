@@ -125,7 +125,7 @@ async function performMerge(
     for (const field of MERGEABLE_FIELDS) {
         if (keepFields[field] !== "source") continue;
 
-        const sourceVal = (sourceUser as Record<string, unknown>)[field];
+        const sourceVal = sourceUser[field];
 
         if (sourceVal === undefined || sourceVal === null) {
             unset[field] = 1;

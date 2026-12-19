@@ -1,0 +1,26 @@
+{
+    "indexes": [
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "_id": { "$numberInt": "1" } },
+            "name": "_id_"
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "email": { "$numberInt": "1" } },
+            "name": "email_1",
+            "unique": true,
+            "sparse": true
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "googleSub": { "$numberInt": "1" } },
+            "name": "googleSub_1",
+            "unique": true,
+            "sparse": true
+        }
+    ],
+    "uuid": "4f8302600ae746e2a621a5bf53bc04cb",
+    "collectionName": "users",
+    "type": "collection"
+}

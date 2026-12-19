@@ -21,8 +21,8 @@ export class NotificationService {
                 type,
                 title,
                 message,
-                link,
-                data,
+                ...(link !== undefined ? { link } : {}),
+                ...(data !== undefined ? { data } : {}),
             });
         } catch (error) {
             logger.error(
@@ -51,8 +51,8 @@ export class NotificationService {
                 type,
                 title,
                 message,
-                link,
-                data,
+                ...(link !== undefined ? { link } : {}),
+                ...(data !== undefined ? { data } : {}),
             }));
 
             if (notifications.length > 0) {

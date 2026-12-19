@@ -1,59 +1,59 @@
 name: PR Checks
 
 on:
-  pull_request:
-    branches:
-      - main
-      - staging
-  workflow_dispatch:
+    pull_request:
+        branches:
+            - main
+            - staging
+    workflow_dispatch:
 
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+    group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  pr-gate:
-    name: PR Gate
-    runs-on: ubuntu-latest
-    env:
-      ATLAS_URI: ${{ secrets.ATLAS_URI }}
-      MONGO_DB_NAME: test
-      JWT_TOKEN: ${{ secrets.TEST_JWT_TOKEN }}
-      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.TEST_GOOGLE_CLIENT_SECRET }}
-      GOOGLE_REDIRECT_URI: ${{ vars.TEST_GOOGLE_REDIRECT_URI }}
-    timeout-minutes: 25
+    pr-gate:
+        name: PR Gate
+        runs-on: ubuntu-latest
+        env:
+            ATLAS_URI: ${{ secrets.ATLAS_URI }}
+            MONGO_DB_NAME: test
+            JWT_TOKEN: ${{ secrets.TEST_JWT_TOKEN }}
+            GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+            GOOGLE_CLIENT_SECRET: ${{ secrets.TEST_GOOGLE_CLIENT_SECRET }}
+            GOOGLE_REDIRECT_URI: ${{ vars.TEST_GOOGLE_REDIRECT_URI }}
+        timeout-minutes: 25
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
 
-      - name: Install Dependencies
-        run: npm ci
+            - name: Install Dependencies
+              run: npm ci
 
-      - name: Lint
-        run: npm run check
+            - name: Lint
+              run: npm run check
 
-      - name: Knip
-        run: npm run knip
+            - name: Knip
+              run: npm run knip
 
-      - name: Backend Test
-        run: npm --prefix backend run test
+            - name: Backend Test
+              run: npm --prefix backend run test
 
-      - name: Backend Build
-        run: npm --prefix backend run build
+            - name: Backend Build
+              run: npm --prefix backend run build
 
-      - name: Frontend Build
-        run: npm --prefix frontend run build
+            - name: Frontend Build
+              run: npm --prefix frontend run build
 
-      - name: Dashboard Build
-        run: npm --prefix dashboard run build
+            - name: Dashboard Build
+              run: npm --prefix dashboard run build
