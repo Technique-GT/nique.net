@@ -19,7 +19,7 @@
     },
     "linter": {
         "enabled": true,
-        "rules": {
+            "rules": {
             "a11y": {
                 "noAmbiguousAnchorText": "off",
                 "noLabelWithoutControl": "off",
