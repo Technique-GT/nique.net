@@ -115,7 +115,10 @@ export const getTagBySlug = async (
     try {
         const { slug } = req.params;
         if (typeof slug !== "string") {
-            res.status(400).json({ success: false, message: "Invalid tag slug" });
+            res.status(400).json({
+                success: false,
+                message: "Invalid tag slug",
+            });
             return;
         }
 

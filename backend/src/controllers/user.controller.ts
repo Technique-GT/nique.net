@@ -45,9 +45,7 @@ const isAllowedSocialUrl = (
     }
 };
 
-const readSocialLinks = (
-    value: unknown,
-): SocialLink[] => {
+const readSocialLinks = (value: unknown): SocialLink[] => {
     if (!Array.isArray(value)) return [];
     return value.flatMap((entry: unknown) => {
         if (!isRecord(entry)) return [];
@@ -240,7 +238,10 @@ export const updateUser = async (
     try {
         const { id } = req.params;
         if (typeof id !== "string") {
-            res.status(400).json({ success: false, message: "Invalid user ID" });
+            res.status(400).json({
+                success: false,
+                message: "Invalid user ID",
+            });
             return;
         }
 
