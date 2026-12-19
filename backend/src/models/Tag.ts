@@ -34,11 +34,10 @@ const TagSchema = new Schema<ITag>(
     },
 );
 
-TagSchema.pre("validate", function (next) {
+TagSchema.pre("validate", function () {
     if (this.isModified("name") && !this.slug) {
         this.slug = slugify(this.name);
     }
-    next();
 });
 
 export default mongoose.model<ITag>("Tag", TagSchema);

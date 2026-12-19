@@ -21,11 +21,10 @@ const SliverSchema = new Schema<ISliver>(
     },
 );
 
-SliverSchema.pre("validate", function (next) {
+SliverSchema.pre("validate", function () {
     if (!this.expiresAt) {
         this.expiresAt = new Date(Date.now() + SLIVER_TTL_MS);
     }
-    next();
 });
 
 // TTL index: delete at expiresAt
