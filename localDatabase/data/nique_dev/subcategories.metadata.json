@@ -1,1 +1,23 @@
-{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"categoryId":{"$numberInt":"1"}},"name":"categoryId_1"},{"v":{"$numberInt":"2"},"key":{"slug":{"$numberInt":"1"}},"name":"slug_1","unique":true}],"uuid":"1a9dda996a2b47728cff8e72cc0c4601","collectionName":"subcategories","type":"collection"}
+{
+    "indexes": [
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "_id": { "$numberInt": "1" } },
+            "name": "_id_"
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "categoryId": { "$numberInt": "1" } },
+            "name": "categoryId_1"
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "slug": { "$numberInt": "1" } },
+            "name": "slug_1",
+            "unique": true
+        }
+    ],
+    "uuid": "1a9dda996a2b47728cff8e72cc0c4601",
+    "collectionName": "subcategories",
+    "type": "collection"
+}
