@@ -19,6 +19,9 @@
     // Configure tool-specific properties.
     "customizations": {
         "vscode": {
+            "settings": {
+                "biome.lsp.bin": "biome"
+            },
             "extensions": [
                 "biomejs.biome",
                 "mongodb.mongodb-vscode",
