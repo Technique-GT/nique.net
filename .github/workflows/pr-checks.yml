@@ -1,3 +1,6 @@
+# Validates pull requests targeting main or staging (and supports manual runs).
+# Runs repository checks, backend tests, and builds for the backend and both
+# frontends. Requires the configured test database and OAuth/JWT GitHub secrets.
 name: PR Checks
 
 on:

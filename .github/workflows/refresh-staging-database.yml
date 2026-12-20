@@ -1,0 +1,100 @@
+# Refreshes the staging sandbox by dumping the configured production database
+# and restoring it into the configured staging database. Runs monthly or by
+# manual dispatch, but only on main; requires the staging environment secrets.
+# This clears existing collections in STAGING_DB_NAME before restoring data.
+name: Refresh Staging Database
+
+on:
+    schedule:
+        - cron: "0 6 1 * *"
+    workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+    group: staging-database-refresh
+    cancel-in-progress: false
+
+jobs:
+    refresh:
+        name: Copy production data to the staging sandbox
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        environment: staging
+        env:
+            ATLAS_URI: ${{ secrets.ATLAS_URI }}
+            STAGING_DB_NAME: ${{ secrets.STAGING_DB_NAME }}
+            PROD_DB_NAME: ${{ secrets.PROD_DB_NAME }}
+
+        steps:
+            - name: Validate database target
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  if [[ -z "${ATLAS_URI:-}" ]]; then
+                    echo "Missing ATLAS_URI environment secret"
+                    exit 1
+                  fi
+                  if [[ -z "${STAGING_DB_NAME:-}" ]]; then
+                    echo "Missing STAGING_DB_NAME environment secret"
+                    exit 1
+                  fi
+                  if [[ ! "$STAGING_DB_NAME" =~ ^[A-Za-z0-9_-]+$ ]]; then
+                    echo "STAGING_DB_NAME must be a non-empty database name using letters, numbers, underscores, or hyphens"
+                    exit 1
+                  fi
+                  case "$STAGING_DB_NAME" in
+                    technique|admin|local|config)
+                      echo "Refusing to overwrite production or a MongoDB system database"
+                      exit 1
+                      ;;
+                  esac
+                  echo "Validated destination database name."
+
+            - name: Install MongoDB Database Tools
+              run: |
+                  set -euo pipefail
+                  package="$RUNNER_TEMP/mongodb-database-tools.deb"
+                  curl -fsSL \
+                    "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.20.1.deb" \
+                    -o "$package"
+                  sudo apt-get update
+                  sudo apt-get install --yes "$package"
+
+            - name: Dump production technique database
+              run: |
+                  set -euo pipefail
+                  mongodump \
+                    --uri="$ATLAS_URI" \
+                    --db="$PROD_DB_NAME" \
+                    --archive="$RUNNER_TEMP/technique.archive.gz" \
+                    --gzip
+
+            - name: Clear staging sandbox collections
+              run: |
+                  set -euo pipefail
+                  docker run --rm \
+                    mongo:7.0 \
+                    mongosh "$ATLAS_URI" --quiet --eval "
+                      const stagingDb = db.getSiblingDB('$STAGING_DB_NAME');
+                      for (const name of stagingDb.getCollectionNames()) {
+                        if (!name.startsWith('system.')) {
+                          stagingDb.getCollection(name).drop();
+                        }
+                      }
+                    "
+
+            - name: Restore as staging database
+              run: |
+                  set -euo pipefail
+                  mongorestore \
+                    --uri="$ATLAS_URI" \
+                    --archive="$RUNNER_TEMP/technique.archive.gz" \
+                    --gzip \
+                    --nsFrom="$PROD_DB_NAME.*" \
+                    --nsTo="${STAGING_DB_NAME}.*"
+
+            - name: Remove temporary dump
+              if: always()
+              run: rm -f "$RUNNER_TEMP/technique.archive.gz"
