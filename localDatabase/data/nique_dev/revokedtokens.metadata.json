@@ -1,1 +1,25 @@
-{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"tokenHash":{"$numberInt":"1"}},"name":"tokenHash_1","background":true,"unique":true},{"v":{"$numberInt":"2"},"key":{"expiresAt":{"$numberInt":"1"}},"name":"expiresAt_1","background":true}],"uuid":"744afa92014c4b17b249d6ecda0169d0","collectionName":"revokedtokens","type":"collection"}
+{
+    "indexes": [
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "_id": { "$numberInt": "1" } },
+            "name": "_id_"
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "tokenHash": { "$numberInt": "1" } },
+            "name": "tokenHash_1",
+            "background": true,
+            "unique": true
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "expiresAt": { "$numberInt": "1" } },
+            "name": "expiresAt_1",
+            "background": true
+        }
+    ],
+    "uuid": "744afa92014c4b17b249d6ecda0169d0",
+    "collectionName": "revokedtokens",
+    "type": "collection"
+}

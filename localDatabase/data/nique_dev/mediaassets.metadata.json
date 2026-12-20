@@ -1,1 +1,52 @@
-{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"key":{"$numberInt":"1"}},"name":"key_1","background":true,"unique":true},{"v":{"$numberInt":"2"},"key":{"uploadedAt":{"$numberInt":"-1"},"_id":{"$numberInt":"-1"}},"name":"uploadedAt_-1__id_-1","background":true},{"v":{"$numberInt":"2"},"key":{"lastModified":{"$numberInt":"-1"},"_id":{"$numberInt":"-1"}},"name":"lastModified_-1__id_-1","background":true},{"v":{"$numberInt":"2"},"key":{"size":{"$numberInt":"-1"},"_id":{"$numberInt":"-1"}},"name":"size_-1__id_-1","background":true},{"v":{"$numberInt":"2"},"key":{"fileNameLower":{"$numberInt":"1"}},"name":"fileNameLower_1","background":true}],"uuid":"572fc45a8ad2485ebc05c5a8c6e8fcb8","collectionName":"mediaassets","type":"collection"}
+{
+    "indexes": [
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "_id": { "$numberInt": "1" } },
+            "name": "_id_"
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "key": { "$numberInt": "1" } },
+            "name": "key_1",
+            "background": true,
+            "unique": true
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": {
+                "uploadedAt": { "$numberInt": "-1" },
+                "_id": { "$numberInt": "-1" }
+            },
+            "name": "uploadedAt_-1__id_-1",
+            "background": true
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": {
+                "lastModified": { "$numberInt": "-1" },
+                "_id": { "$numberInt": "-1" }
+            },
+            "name": "lastModified_-1__id_-1",
+            "background": true
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": {
+                "size": { "$numberInt": "-1" },
+                "_id": { "$numberInt": "-1" }
+            },
+            "name": "size_-1__id_-1",
+            "background": true
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "fileNameLower": { "$numberInt": "1" } },
+            "name": "fileNameLower_1",
+            "background": true
+        }
+    ],
+    "uuid": "572fc45a8ad2485ebc05c5a8c6e8fcb8",
+    "collectionName": "mediaassets",
+    "type": "collection"
+}
