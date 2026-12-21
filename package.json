@@ -31,9 +31,5 @@
     },
     "overrides": {
         "esbuild": "0.25.12"
-    },
-    "dependencies": {
-        "sharp": "^0.35.5",
-        "uuid": "^14.0.2"
     }
 }
