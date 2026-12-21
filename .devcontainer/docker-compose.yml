@@ -1,0 +1,34 @@
+services:
+    app:
+        build:
+            context: ..
+            dockerfile: .devcontainer/Dockerfile
+        volumes:
+            - ..:/workspaces/nique.net:cached
+        working_dir: /workspaces/nique.net
+        command: sleep infinity
+        init: true
+        depends_on:
+            mongodb:
+                condition: service_healthy
+
+    mongodb:
+        image: mongo:7.0
+        restart: unless-stopped
+        volumes:
+            - mongodb-data:/data/db
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "mongosh",
+                    "--quiet",
+                    "--eval",
+                    "db.adminCommand('ping').ok",
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 12
+
+volumes:
+    mongodb-data:

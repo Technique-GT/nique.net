@@ -47,7 +47,7 @@ const PlaylistSchema: Schema = new Schema(
 );
 
 // Ensure only one active playlist at a time
-PlaylistSchema.pre("save", async function (next) {
+PlaylistSchema.pre("save", async function () {
     if (this.isActive) {
         await mongoose
             .model("Playlist")
@@ -56,7 +56,6 @@ PlaylistSchema.pre("save", async function (next) {
                 { $set: { isActive: false } },
             );
     }
-    next();
 });
 
 export default mongoose.model<IPlaylist>("Playlist", PlaylistSchema);

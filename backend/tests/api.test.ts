@@ -3,6 +3,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import User from "../src/models/User";
+import { env } from "../src/utils/env";
 
 const app = createApp();
 
@@ -12,7 +13,7 @@ const generateToken = (payload: {
     name: string;
     isAdmin: boolean;
 }) => {
-    return jwt.sign(payload, process.env.JWT_TOKEN || "test-secret", {
+    return jwt.sign(payload, env.JWT_TOKEN, {
         expiresIn: "1h",
     });
 };
@@ -31,6 +32,32 @@ describe("Health Endpoint", () => {
         expect(res.body.success).toBe(true);
         expect(res.body.message).toBe("Server is running");
         expect(res.body.timestamp).toBeDefined();
+    });
+});
+
+describe("Dev Login", () => {
+    it("creates a session that can be refreshed with the configured JWT secret", async () => {
+        const user = await User.create({
+            name: `Dev Login ${Date.now()}`,
+            isAdmin: false,
+        });
+        const agent = request.agent(app);
+
+        try {
+            const csrfResponse = await agent.get("/api/csrf-token");
+            const loginResponse = await agent
+                .post("/api/auth/dev-login")
+                .set("x-csrf-token", csrfResponse.body.csrfToken)
+                .send({ name: user.name });
+
+            expect(loginResponse.status).toBe(200);
+
+            const currentUserResponse = await agent.get("/api/auth/me");
+            expect(currentUserResponse.status).toBe(200);
+            expect(currentUserResponse.body.data.name).toBe(user.name);
+        } finally {
+            await User.deleteOne({ _id: user._id });
+        }
     });
 });
 

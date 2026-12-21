@@ -3,16 +3,23 @@ import mongoose from "mongoose";
 import User from "../models/User";
 import { safeErrorResponse, safeRegex } from "../utils/security";
 
-const SOCIAL_PLATFORM_HOSTS: Record<string, string> = {
+const SOCIAL_PLATFORM_HOSTS = {
     instagram: "instagram.com",
     linkedin: "linkedin.com",
     github: "github.com",
     x: "x.com",
     youtube: "youtube.com",
     facebook: "facebook.com",
-};
+} as const;
 
 type SocialPlatform = keyof typeof SOCIAL_PLATFORM_HOSTS | "website";
+type SocialLink = { platform: SocialPlatform; url: string };
+
+const isSocialPlatform = (value: string): value is SocialPlatform =>
+    value === "website" || Object.hasOwn(SOCIAL_PLATFORM_HOSTS, value);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isAllowedSocialUrl = (
     rawUrl: string,
@@ -38,24 +45,29 @@ const isAllowedSocialUrl = (
     }
 };
 
-const readSocialLinks = (
-    value: any,
-): Array<{ platform: string; url: string }> => {
+const readSocialLinks = (value: unknown): SocialLink[] => {
     if (!Array.isArray(value)) return [];
-    return value
-        .map((v) => ({
-            platform:
-                typeof v?.platform === "string"
-                    ? v.platform.trim().toLowerCase()
-                    : "",
-            url: typeof v?.url === "string" ? v.url.trim() : "",
-        }))
-        .filter(
-            (v) =>
-                v.platform.length > 0 &&
-                v.url.length > 0 &&
-                isAllowedSocialUrl(v.url, v.platform),
-        );
+    return value.flatMap((entry: unknown) => {
+        if (!isRecord(entry)) return [];
+
+        const rawPlatform = entry.platform;
+        const rawUrl = entry.url;
+        if (typeof rawPlatform !== "string" || typeof rawUrl !== "string") {
+            return [];
+        }
+
+        const platform = rawPlatform.trim().toLowerCase();
+        const url = rawUrl.trim();
+        if (
+            !isSocialPlatform(platform) ||
+            !url ||
+            !isAllowedSocialUrl(url, platform)
+        ) {
+            return [];
+        }
+
+        return [{ platform, url }];
+    });
 };
 
 export const getUsers = async (req: Request, res: Response): Promise<void> => {
@@ -225,6 +237,14 @@ export const updateUser = async (
 ): Promise<void> => {
     try {
         const { id } = req.params;
+        if (typeof id !== "string") {
+            res.status(400).json({
+                success: false,
+                message: "Invalid user ID",
+            });
+            return;
+        }
+
         const update: any = {};
         const unset: Record<string, 1> = {};
 

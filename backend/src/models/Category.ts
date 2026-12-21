@@ -35,11 +35,10 @@ const CategorySchema = new Schema<ICategory>(
     },
 );
 
-CategorySchema.pre("validate", function (next) {
+CategorySchema.pre("validate", function () {
     if (this.isModified("name") && !this.slug) {
         this.slug = slugify(this.name);
     }
-    next();
 });
 
 export default mongoose.model<ICategory>("Category", CategorySchema);

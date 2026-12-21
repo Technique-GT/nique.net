@@ -1,0 +1,19 @@
+{
+    "indexes": [
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "_id": { "$numberInt": "1" } },
+            "name": "_id_"
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "slug": { "$numberInt": "1" } },
+            "name": "slug_1",
+            "background": true,
+            "unique": true
+        }
+    ],
+    "uuid": "91819cca904847a482e8f7f31a3d8f4a",
+    "collectionName": "tags",
+    "type": "collection"
+}

@@ -9,6 +9,7 @@ import MediaAsset from "../src/models/MediaAsset";
 import Tag from "../src/models/Tag";
 import User from "../src/models/User";
 import { CloudflareCacheService } from "../src/services/cloudflare-cache.service";
+import { env } from "../src/utils/env";
 import * as r2Utils from "../src/utils/r2";
 
 const app = createApp();
@@ -18,7 +19,7 @@ const generateToken = (payload: {
     name: string;
     isAdmin: boolean;
 }) => {
-    return jwt.sign(payload, process.env.JWT_TOKEN || "test-secret", {
+    return jwt.sign(payload, env.JWT_TOKEN, {
         expiresIn: "1h",
     });
 };

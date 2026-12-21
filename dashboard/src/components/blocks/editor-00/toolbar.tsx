@@ -73,23 +73,10 @@ import {
 } from "@/components/ui/select";
 
 type BlockType =
-    | "paragraph"
-    | "quote"
-    | "h1"
-    | "h2"
-    | "h3"
-    | "bullet"
-    | "number";
+    "paragraph" | "quote" | "h1" | "h2" | "h3" | "bullet" | "number";
 
 type ElementFormat =
-    | "left"
-    | "center"
-    | "right"
-    | "justify"
-    | "start"
-    | "end"
-    | ""
-    | null;
+    "left" | "center" | "right" | "justify" | "start" | "end" | "" | null;
 
 type ToolbarButtonProps = {
     onClick: () => void;

@@ -2,26 +2,31 @@
 // README at: https://github.com/devcontainers/templates/tree/main/src/javascript-node
 {
     "name": "Node.js",
-    // Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
-    "image": "mcr.microsoft.com/devcontainers/javascript-node:5-24-trixie",
+    "dockerComposeFile": "docker-compose.yml",
+    "service": "app",
+    "workspaceFolder": "/workspaces/nique.net",
     "features": {
         "ghcr.io/devcontainer-config/features/dot-config:4": {},
         "ghcr.io/devcontainers/features/github-cli:1": {}
     },
 
-    // Features to add to the dev container. More info: https://containers.dev/features.
-    // "features": {},
-
     // Use 'forwardPorts' to make a list of ports inside the container available locally.
     "forwardPorts": [5173, 5174, 5050],
 
     // Use 'postCreateCommand' to run commands after the container is created.
-    "postCreateCommand": "npm install",
+    "postCreateCommand": "npm install && npm install --global @biomejs/biome@2.6.11 @infisical/cli@0.46.1",
 
     // Configure tool-specific properties.
     "customizations": {
         "vscode": {
-            "extensions": ["biomejs.biome"]
+            "settings": {
+                "biome.lsp.bin": "biome"
+            },
+            "extensions": [
+                "biomejs.biome",
+                "mongodb.mongodb-vscode",
+                "GitHub.vscode-pull-request-github"
+            ]
         }
     }
 

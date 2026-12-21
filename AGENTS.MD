@@ -18,6 +18,7 @@ The backend serves BOTH the unauthenticated public frontend AND the authenticate
 ## Commands
 
 ### Setup
+
 ```bash
 # Install all workspace dependencies once from the root
 npm ci
@@ -27,6 +28,7 @@ cp backend/.env.example backend/.env # then fill in values
 ```
 
 ### Development
+
 ```bash
 # Start all three workspaces from the root
 npm run dev
@@ -38,6 +40,7 @@ npm run dev:dash                     # http://localhost:5174
 ```
 
 ### Testing & Linting
+
 ```bash
 npm test                             # backend API tests
 npm run lint                         # all workspaces
@@ -70,12 +73,14 @@ Dashboard + backend review/publishing workflow. See `PLAN.MD` for active tasks.
 When reviewing this codebase for security, prioritize these areas:
 
 ### Authentication (Dashboard Only)
+
 - [ ] How are sessions/tokens created, stored, and validated?
 - [ ] Is there rate limiting on `/api/auth/*` routes?
 - [ ] Session expiration and invalidation on logout
 - [ ] Password hashing algorithm (should be bcrypt/argon2)
 
 ### Authorization (CRITICAL - Shared Backend Risk)
+
 - [ ] Are ALL dashboard routes protected by auth middleware?
 - [ ] Is middleware applied consistently (not inline per-route)?
 - [ ] IDOR: Can user A access/modify user B's articles by changing IDs?
@@ -83,17 +88,20 @@ When reviewing this codebase for security, prioritize these areas:
 - [ ] Can unauthenticated requests from the public frontend hit protected endpoints?
 
 ### Input Validation
+
 - [ ] SQL/NoSQL injection in search, filters, article content
 - [ ] Stored XSS in article bodies, author bios, comments
 - [ ] File upload validation for article images (type, size, filename)
 
-### Data Exposure  
+### Data Exposure
+
 - [ ] API responses leaking sensitive fields (emails, passwords, drafts)
 - [ ] Secrets in frontend bundles (check `import.meta.env`)
 - [ ] Source maps in production builds
 - [ ] CORS configuration (should whitelist specific origins)
 
 ### Business Logic
+
 - [ ] Can unpublished/draft articles be accessed via direct URL?
 - [ ] Can publish dates or article status be manipulated?
 
@@ -108,6 +116,7 @@ When reviewing this codebase for security, prioritize these areas:
 ## Proof of Completion
 
 Before finishing any task:
+
 1. `npm run lint` passes in affected packages
 2. `npm test` passes (if tests exist)
 3. No TypeScript errors
