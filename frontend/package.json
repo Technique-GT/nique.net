@@ -12,7 +12,7 @@
     "dependencies": {
         "@tailwindcss/vite": "^4.0.5",
         "axios": "^1.7.9",
-        "dompurify": "^3.3.0",
+        "dompurify": "^3.5.0",
         "lucide-react": "^0.476.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
