@@ -459,11 +459,6 @@ export default function Article() {
         },
     };
 
-    const categoryObj =
-        article.categoryId && typeof article.categoryId === "object"
-            ? article.categoryId
-            : null;
-
     return (
         <>
             <Seo
@@ -475,43 +470,43 @@ export default function Article() {
                 structuredData={articleJsonLd}
             />
             <Navbar />
-            <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-                <header className="space-y-3">
-                    {categoryObj && (
-                        <Link
-                            to={`/category/${encodeURIComponent(categoryObj.slug || categoryObj._id)}`}
-                            className="inline-block text-sm font-semibold uppercase tracking-wide text-nique-blue hover:underline"
-                        >
-                            {categoryObj.name}
-                        </Link>
-                    )}
-                    <h1 className="text-3xl sm:text-4xl font-bold text-nique-blue">
+            <div className="max-w-6xl mx-auto p-6 space-y-6">
+                {/* Title */}
+                <header className="space-y-2">
+                    <h3 className="text-4xl font-bold mt-2 mb-1">
                         {article.title}
-                    </h1>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-nique-blue/80">
-                        {authorEntries.length > 0 && (
-                            <span>
-                                By{" "}
-                                {authorEntries.map((author, idx) => (
-                                    <span key={author.href}>
-                                        {idx > 0 && ", "}
+                    </h3>
+                    <h4 className="flex flex-wrap mb-2 gap-x-4 text-nique-blue text-lg justify-between">
+                        <div>
+                            {authorEntries.length > 0 ? (
+                                authorEntries.map((author, index) => (
+                                    <span
+                                        key={`${author.name}-${index}`}
+                                        className="inline"
+                                    >
+                                        {index > 0 && <span> • </span>}
                                         <Link
                                             to={author.href}
-                                            className="underline hover:text-nique-blue"
+                                            className="hover:underline"
                                         >
                                             {author.name}
                                         </Link>
                                     </span>
-                                ))}
-                            </span>
+                                ))
+                            ) : (
+                                <span>Technique Staff</span>
+                            )}
+                            {publishedDate && <span> • {publishedDate}</span>}
+                        </div>
+                        {/* backend uses categoryId (single object), not categories[] */}
+                        {article.categoryId && (
+                            <span>{article.categoryId.name}</span>
                         )}
-                        {publishedDate && <span>• {publishedDate}</span>}
-                    </div>
+                    </h4>
                     {tagsDisplay && (
-                        <p className="text-xs text-nique-blue/70">
-                            {tagsDisplay}
-                        </p>
+                        <p className="text-xs text-nique-blue">{tagsDisplay}</p>
                     )}
+                    <hr className="opacity-50" />
                 </header>
 
                 {/* YouTube videos take precedence over the optional card image. */}
