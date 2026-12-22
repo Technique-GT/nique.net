@@ -154,7 +154,6 @@ td {
     row-gap: 0.5rem;
 }
 
-
 @media (max-width: 640px) {
     .article-body .alignleft,
     .article-body .alignright,
@@ -211,5 +210,3 @@ td {
         width: calc(250%);
     }
 }
-
-
