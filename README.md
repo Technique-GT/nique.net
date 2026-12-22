@@ -133,15 +133,15 @@ References:
 Run these checks from the repository root before committing changes. They match the main checks used for pull requests:
 
 ```sh
-npm run check   # Biome lint, formatting, and import checks
-npm run knip    # Find unused files, exports, and dependencies
+npx biome check   # Biome lint, formatting, and import checks
+npx knip    # Find unused files, exports, and dependencies
 npm test        # Run backend API tests
 npm run build   # Type-check and build backend, frontend, and dashboard
 ```
 
 `npm test` connects to MongoDB; in the Dev Container it uses the local MongoDB service and defaults to the `test` database unless `MONGO_DB_NAME` is set. Do not run tests against staging or production data.
 
-If `npm run check` reports formatting issues, `npm run check:fix` applies safe automatic fixes. Review the resulting changes before committing. `npm run check:unsafe` enables additional potentially unsafe fixes and should only be used deliberately.
+If `npx biome check` reports formatting issues, `npx biome check:fix` applies safe automatic fixes. Review the resulting changes before committing. `npx biome check:unsafe` enables additional potentially unsafe fixes and should only be used deliberately.
 
 ## Troubleshooting
 
