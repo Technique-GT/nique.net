@@ -22,18 +22,13 @@
         "knip:fix": "knip --fix"
     },
     "devDependencies": {
-        "@biomejs/biome": "^2.6.11",
-        "@infisical/cli": "^0.45.2",
+        "@biomejs/biome": "2.6.11",
         "concurrently": "^9.2.1",
         "knip": "^6.45.0"
-    },
-    "overrides": {
-        "esbuild": "0.25.12"
     },
     "allowScripts": {
         "@swc/core@1.15.10": true,
         "canvas@3.2.1": true,
-        "esbuild@0.25.12": true,
-        "@infisical/cli@0.45.2": true
+        "esbuild@0.25.12": true
     }
 }

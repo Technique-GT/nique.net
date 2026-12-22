@@ -14,14 +14,11 @@
     "forwardPorts": [5173, 5174, 5050],
 
     // Use 'postCreateCommand' to run commands after the container is created.
-    "postCreateCommand": "npm install && npm install --global @biomejs/biome@2.6.11 @infisical/cli@0.46.1",
+    "postCreateCommand": "npm install && npm install -g @infisical/cli",
 
     // Configure tool-specific properties.
     "customizations": {
         "vscode": {
-            "settings": {
-                "biome.lsp.bin": "biome"
-            },
             "extensions": [
                 "biomejs.biome",
                 "mongodb.mongodb-vscode",
