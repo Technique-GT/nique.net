@@ -1,0 +1,19 @@
+{
+    "indexes": [
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "_id": { "$numberInt": "1" } },
+            "name": "_id_"
+        },
+        {
+            "v": { "$numberInt": "2" },
+            "key": { "expiresAt": { "$numberInt": "1" } },
+            "name": "expiresAt_1",
+            "background": true,
+            "expireAfterSeconds": { "$numberInt": "0" }
+        }
+    ],
+    "uuid": "bec3082d38a64c1cb167c5940433501a",
+    "collectionName": "slivers",
+    "type": "collection"
+}

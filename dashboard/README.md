@@ -6,12 +6,12 @@ A digital-first student news platform built by students, for students. Featuring
 
 ## Technologies Used
 
-- ⚡ **Vite** - Next-gen frontend tooling  
-- 🎨 **ShadCN/ui** - Beautifully designed components  
-- ✨ **Framer Motion** - Smooth reading experience animations  
-- 📱 **React** - Modern frontend framework  
-- 🚀 **TypeScript** - Type-safe JavaScript  
-- 🛠️ **TanStack Router** - Client-side routing  
+- ⚡ **Vite** - Next-gen frontend tooling
+- 🎨 **ShadCN/ui** - Beautifully designed components
+- ✨ **Framer Motion** - Smooth reading experience animations
+- 📱 **React** - Modern frontend framework
+- 🚀 **TypeScript** - Type-safe JavaScript
+- 🛠️ **TanStack Router** - Client-side routing
 
 ## Getting Started
 
@@ -52,22 +52,22 @@ campus-chronicle/
 ## Key Features
 
 - **Editorial Workflow System**  
-  Custom CMS for student journalists to submit and edit stories  
+  Custom CMS for student journalists to submit and edit stories
 - **Multimedia Integration**  
-  Supports embedded videos, photo galleries, and interactive content  
+  Supports embedded videos, photo galleries, and interactive content
 - **Real-time Updates**  
-  Push notifications for breaking campus news  
+  Push notifications for breaking campus news
 - **Accessible Reading**  
-  Optimized for all devices with dark/light mode  
+  Optimized for all devices with dark/light mode
 
 ## Available Scripts
 
-- `dev` - Start development server  
-- `build` - Create production build  
-- `preview` - Preview production build locally  
+- `dev` - Start development server
+- `build` - Create production build
+- `preview` - Preview production build locally
 - `lint` - Run Biome
 - `format` - Format with Biome
-- `type-check` - Verify TypeScript types  
+- `type-check` - Verify TypeScript types
 
 ## Deployment
 
@@ -79,28 +79,29 @@ npm run build
 
 The build artifacts will be in the `dist/` directory. Deploy to:
 
-- Student organization web hosting  
-- University servers  
-- Vercel/Netlify for student access  
+- Student organization web hosting
+- University servers
+- Vercel/Netlify for student access
 
 ## Content Management
 
 Integrates with:
 
-- **Sanity.io** for article management  
-- **Cloudinary** for media assets  
-- **Google Docs** for collaborative editing  
+- **Sanity.io** for article management
+- **Cloudinary** for media assets
+- **Google Docs** for collaborative editing
 
 ## Contributing
 
-We welcome student contributors!  
-1. Attend our onboarding workshop  
-2. Claim an issue from our board  
-3. Submit PRs for review by editorial staff  
+We welcome student contributors!
+
+1. Attend our onboarding workshop
+2. Claim an issue from our board
+3. Submit PRs for review by editorial staff
 
 ## License
 
-[MIT](LICENSE) © 2024 The Campus Chronicle  
+[MIT](LICENSE) © 2024 The Campus Chronicle
 
 ---
 

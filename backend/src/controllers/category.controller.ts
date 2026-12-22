@@ -138,6 +138,14 @@ export const getCategoryBySlug = async (
 ): Promise<void> => {
     try {
         const { slug } = req.params;
+        if (typeof slug !== "string") {
+            res.status(400).json({
+                success: false,
+                message: "Invalid category slug",
+            });
+            return;
+        }
+
         const category = await Category.findOne({ slug });
         if (!category) {
             res.status(404).json({

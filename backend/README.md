@@ -1,413 +1,103 @@
-# TechniqueDash Server
+# Backend
 
-Modern Express + TypeScript backend for the Technique publication platform.
+The backend is an Express and TypeScript API backed by MongoDB through Mongoose. The repository-level [README](../README.md) explains the local-development and staging workflows; this guide covers backend-specific configuration and implementation.
 
-## Quick Start
+## Development
 
-```bash
-# From the repository root, install all workspace dependencies once
+From the repository root, install dependencies and start the API:
+
+```sh
 npm ci
-
-# Set up environment
-cp backend/.env.example backend/.env
-# Edit .env with your values
-
-# Start the backend from the repository root
 npm run dev:api
 ```
 
-The server runs on `http://localhost:5050` by default.
+The API listens on port `5050` by default. In the Dev Container, its default database is the local MongoDB service at `mongodb://mongodb:27017`, using database `nique_dev`.
+
+The backend loads `backend/.env` for local development. No `.env.example` is currently provided. The default local database configuration needs no environment file when using the Dev Container.
 
 ## Environment Variables
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `ATLAS_URI` | Yes | - | MongoDB Atlas connection string |
-| `MONGO_DB_NAME` | No | `test` | Database name to connect to |
-| `PORT` | No | `5050` | Server port |
-| `JWT_SECRET` | Yes | - | Secret for JWT token signing |
-| `JWT_TOKEN` | Yes | - | Alias for `JWT_SECRET` used in Auth Controller |
-| `GOOGLE_CLIENT_ID` | Yes | - | Google OAuth Client ID |
-| `GOOGLE_CLIENT_SECRET` | Yes | - | Google OAuth Client Secret |
-| `GOOGLE_REDIRECT_URI` | Yes | - | Google OAuth Redirect URI |
-| `CLIENT_URLS` | No | `http://localhost:5173,http://localhost:5174` | Comma-separated frontend/dashboard origins for CORS |
-| `NODE_ENV` | No | `development` | Environment mode |
+Most settings are parsed in `src/utils/env.ts`. The auth controller also reads `ADMIN_EMAIL_ALLOWLIST` and `APP_BASE_URL` directly from the process environment.
 
-### Safety Constraint
+| Variable                                                                                       | Default                   | Purpose                                                     |
+| ---------------------------------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------- |
+| `ATLAS_URI`                                                                                    | `mongodb://mongodb:27017` | MongoDB connection URI                                      |
+| `MONGO_DB_NAME`                                                                                | `nique_dev`               | Database name                                               |
+| `PORT`                                                                                         | `5050`                    | API listening port                                          |
+| `NODE_ENV`                                                                                     | `development`             | Runtime environment                                         |
+| `JWT_TOKEN`                                                                                    | Local-only placeholder    | JWT signing secret; required when `NODE_ENV=production`     |
+| `GOOGLE_CLIENT_ID`                                                                             | —                         | Google OAuth client ID                                      |
+| `GOOGLE_CLIENT_SECRET`                                                                         | —                         | Google OAuth client secret                                  |
+| `GOOGLE_REDIRECT_URI`                                                                          | —                         | Google OAuth callback URI                                   |
+| `ADMIN_EMAIL_ALLOWLIST`                                                                        | —                         | Comma-separated email allowlist used by the auth controller |
+| `APP_BASE_URL`                                                                                 | —                         | Base URL used in auth redirects                             |
+| `CLIENT_URLS`                                                                                  | Built-in origins only     | Additional comma-separated client origins                   |
+| `LOG_LEVEL`                                                                                    | `info`                    | Pino log level                                              |
+| `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`                                                   | —                         | Cloudflare cache purge credentials                          |
+| `CLOUDFLARE_PURGE_ENABLED`                                                                     | `false`                   | Enables Cloudflare cache purging                            |
+| `PUBLIC_API_BASE_URL`, `PUBLIC_CACHE_PURGE_ORIGINS`                                            | —                         | Public cache-purge configuration                            |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` | —                         | Cloudflare R2 media storage                                 |
 
-The server **refuses to start** if `MONGO_DB_NAME=technique`. This prevents accidental writes to production data. Use `test` for development.
+Optional integration strings normalized by the environment parser are trimmed, and blank values are treated as unset. Keep credentials out of source control. For staging, use the repository's `npm run staging` workflow rather than copying staging values into a local `.env`.
 
-## Scripts
+The backend refuses to start outside production if `MONGO_DB_NAME=technique`. Tests also refuse to use that database. Use `nique_dev` for local development and a separate test database for tests.
 
-```bash
-# Development
-npm run dev:api        # Start with hot reload (tsx watch), from repository root
+## Build and Tests
 
-# Build
-npm run build --workspace backend  # Compile TypeScript to dist/
-npm run start:api                  # Run compiled output, from repository root
+Run backend commands from the repository root:
 
-# OpenAPI export (for Postman import)
-npm run openapi:generate --workspace backend # Generate backend/openapi.json from route files
-
-# Testing
-npm test                            # Run backend tests once, from repository root
+```sh
+npm run build --workspace backend
+npm test
 npm run test:watch --workspace backend
 npm run test:coverage --workspace backend
-
-# Linting & Formatting
-npm run lint --workspace backend         # Run shared Biome lint
-npm run lint:fix --workspace backend     # Fix Biome lint issues
-npm run format --workspace backend      # Format with shared Biome config
-npm run format:check --workspace backend # Check formatting
 ```
 
-## Project Structure
-
-```
-server/
-├── src/
-│   ├── controllers/      # Request handlers
-│   ├── middleware/       # Express middleware (auth, validation, errors)
-│   ├── models/           # Mongoose schemas
-│   ├── routes/           # Express routers
-│   ├── schemas/          # Zod validation schemas
-│   ├── scripts/          # CLI utilities (see below)
-│   ├── utils/            # Helpers (logger, env, etc.)
-│   └── index.ts          # Entry point
-├── json-schemas/
-│   └── canonical-contract.json  # MongoDB validator definitions
-├── .env                  # Environment variables (not committed)
-├── package.json
-└── tsconfig.json
-```
-
-## API Endpoints
-
-### OpenAPI
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/openapi.json` | Generated OpenAPI spec for import into Postman/Insomnia |
-
-Generate the file before requesting it from the API:
-
-```bash
-npm run openapi:generate --workspace backend
-```
-
-Postman setup:
-
-1. Import from URL: `http://localhost:5050/api/openapi.json` (or import `backend/openapi.json` as a file).
-2. Import `backend/postman/Technique.local.postman_environment.json`.
-3. Select the `Technique Local` environment, then set `jwt`/`xDeviceId` as needed.
-
-### Health
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/health` | Server health check |
-
-### Authentication
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/auth/google` | Initiate Google OAuth flow |
-| GET | `/api/auth/google/callback` | Google OAuth callback |
-| GET | `/api/auth/me` | Get current logged-in user (requires JWT) |
-| POST | `/api/auth/logout` | Logout (clears cookies) |
-
-### Articles
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/articles/feed` | Public feed (paginated, no content) |
-| GET | `/api/articles/published` | Published articles list |
-| GET | `/api/articles/featured` | Featured articles |
-| GET | `/api/articles/sticky` | Sticky articles |
-| GET | `/api/articles/slug/:slug` | Single article by slug |
-| GET | `/api/articles/:id` | Single article by ID |
-| GET | `/api/articles` | All articles (admin) |
-| POST | `/api/articles` | Create article |
-| PUT | `/api/articles/:id` | Update article |
-| DELETE | `/api/articles/:id` | Delete article |
-| PATCH | `/api/articles/:id/status` | Update publish status |
-| PATCH | `/api/articles/:id/featured` | Toggle featured |
-| PATCH | `/api/articles/:id/sticky` | Toggle sticky |
-
-**Feed Query Parameters:**
-- `page` (default: 1)
-- `limit` (default: 20, max: 50)
-- `search` - Search in title
-- `categoryId` - Filter by category
-- `tagId` - Filter by tag
-- `authorId` - Filter by author
-- `isSticky` - Filter sticky articles
-
-### Admin Articles
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/admin/articles` | All articles with drafts |
-
-### Comments
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/comments` | All comments (supports `?articleId=...`) |
-| GET | `/api/comments/article/:articleId` | Comments for article |
-| GET | `/api/comments/:id` | Single comment |
-| POST | `/api/comments` | Create comment |
-| PUT | `/api/comments/:id` | Update comment |
-| DELETE | `/api/comments/:id` | Delete comment |
-| PATCH | `/api/comments/:id/status` | Approve/reject |
-| PATCH | `/api/comments/:id/like` | Increment thumbsUp |
-| PATCH | `/api/comments/:id/dislike` | Increment thumbsDown |
-| GET | `/api/comments/stats` | Comment statistics |
-
-### Slivers
-
-Slivers are short-lived announcements that expire after 30 days.
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/slivers` | All slivers |
-| GET | `/api/slivers/active` | Non-expired slivers only |
-| POST | `/api/slivers` | Create sliver (sets 30-day expiry) |
-| DELETE | `/api/slivers/:id` | Delete sliver |
-
-### Categories / Tags / Subcategories
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/categories` | List all |
-| GET | `/api/tags` | List all |
-| GET | `/api/subcategories` | List all |
-| POST/PUT/DELETE | `.../:id` | CRUD operations |
-
-### Users
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/users` | List all users |
-| GET | `/api/users/:id` | Single user |
-| POST | `/api/users` | Create user |
-| PUT | `/api/users/:id` | Update user |
-| DELETE | `/api/users/:id` | Delete user |
-
-### Media
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/media` | List all media |
-| GET | `/api/media/:id` | Single media |
-| POST | `/api/media/upload` | Upload media |
-| DELETE | `/api/media/:id` | Delete media |
-
-## Database Schema
-
-The canonical MongoDB schema is defined in `json-schemas/canonical-contract.json`. This file contains `$jsonSchema` validators for all collections:
-
-- `articles` - Published content with authors, categories, tags
-- `categories` - Content categories (News, Life, Opinion, etc.)
-- `subcategories` - Category subdivisions
-- `tags` - Content tags
-- `users` - Authors and admins
-- `comments` - Article comments with moderation
-- `media` - Uploaded images/files
-- `slivers` - Time-limited announcements
-
-### Key Design Decisions
-
-1. **Articles use `published: boolean`** - No multi-status workflow
-2. **Search is title only** - Content search not supported
-3. **Slivers expire after 30 days** - Server sets `expiresAt` automatically
-4. **Content stored as HTML** - WYSIWYG output, sanitization deferred
-
-## CLI Scripts
-
-### Audit Schema
-
-Validates DB documents against the canonical contract:
-
-```bash
-pnpm tsx src/scripts/audit-article-schema.ts
-```
-
-Outputs JSON with validation issues and index check results.
-
-### Dump Validators
-
-Extracts `$jsonSchema` validators from MongoDB:
-
-```bash
-# Check for drift between DB and contract
-pnpm tsx src/scripts/dump-validators.ts --check
-
-# Print current DB validators to stdout
-pnpm tsx src/scripts/dump-validators.ts --stdout
-
-# Overwrite contract file with DB validators
-pnpm tsx src/scripts/dump-validators.ts --force
-
-# Use a different database
-MONGO_DB_NAME=other pnpm tsx src/scripts/dump-validators.ts --stdout
-```
-
-### Transform DB
-
-Transforms a document to the canonical format (read-only; no writes):
-
-```bash
-pnpm tsx src/scripts/transform-db.ts
-```
-
-### Migrate Subcategories
-
-Backfills `subcategoryId` in the target DB (`test` by default) by reading legacy `subcategories: [{ category, value }]` entries from the source DB (`technique` by default).
-
-```bash
-# Writes to TARGET_DB_NAME (default: test). Never writes to technique.
-pnpm tsx src/scripts/migrate-subcategories.ts
-
-# Dry run
-DRY_RUN=true pnpm tsx src/scripts/migrate-subcategories.ts
-
-# Use custom DBs
-SOURCE_DB_NAME=technique TARGET_DB_NAME=test pnpm tsx src/scripts/migrate-subcategories.ts
-```
-
-## Validation
-
-Request validation uses Zod schemas in `src/schemas/`. The validation middleware:
-
-1. Validates request body/query/params against Zod schemas
-2. Rejects invalid requests with structured error responses
-3. Allows valid requests to proceed
-
-Example error response:
-
-```json
-{
-  "success": false,
-  "message": "Invalid request",
-  "context": {
-    "method": "GET",
-    "path": "/api/articles/feed?limit=abc",
-    "target": "query"
-  },
-  "errors": [
-    "limit: Invalid input: expected number, received NaN"
-  ],
-  "issues": [
-    {
-      "path": "limit",
-      "message": "Invalid input: expected number, received NaN",
-      "code": "invalid_type"
-    }
-  ]
-}
-```
-
-## Logging
-
-Uses Pino for structured JSON logging. In development, logs are pretty-printed.
-
-Log levels: `trace`, `debug`, `info`, `warn`, `error`, `fatal`
-
-Request logs include:
-- Method, URL, query params
-- Response status and timing
-- Error stack traces (on failure)
-
-## Indexes
-
-The following indexes are defined for performance:
-
-**Articles:**
-- `{ slug: 1 }` (unique)
-- `{ published: 1, publishedAt: -1 }`
-- `{ categoryId: 1, published: 1, publishedAt: -1 }`
-- `{ isFeatured: 1, published: 1, publishedAt: -1 }`
-
-**Comments:**
-- `{ articleId: 1, createdAt: 1 }`
-
-**Slivers:**
-- `{ expiresAt: 1 }` (TTL index, auto-deletes expired docs)
-
-**Categories/Tags:**
-- `{ slug: 1 }` (unique)
-
-## Testing
-
-Tests use [Vitest](https://vitest.dev/) with [Supertest](https://github.com/ladjs/supertest) for API testing.
-
-```bash
-# Run all tests
-pnpm test
-
-# Watch mode (re-runs on file changes)
-pnpm test:watch
-
-# With coverage report
-pnpm test:coverage
-```
-
-### Test Structure
-
-```
-tests/
-├── setup.ts          # DB connection setup/teardown
-├── api.test.ts       # API endpoint integration tests
-└── schemas.test.ts   # Zod schema unit tests
-```
-
-### What's Tested
-
-**API Endpoints (22 tests):**
-- Health check
-- Articles feed with pagination and filters
-- Article by ID and slug
-- Categories, tags, users listing
-- Slivers (all and active)
-- Comments with filtering
-- Admin endpoints
-- 404 handler
-
-**Zod Schemas (21 tests):**
-- Query parameter coercion and defaults
-- Required field validation
-- Optional field handling
-- Invalid input rejection
-
-### Adding Tests
-
-1. Create a new `.test.ts` file in `tests/` or alongside source in `src/`
-2. Import from `vitest` and use `describe`/`it`/`expect`
-3. For API tests, use `supertest` with the app from `src/app.ts`
-
-Example:
-
-```typescript
-import { describe, it, expect } from 'vitest';
-import request from 'supertest';
-import { createApp } from '../src/app';
-
-const app = createApp();
-
-describe('My Feature', () => {
-  it('does something', async () => {
-    const res = await request(app).get('/api/my-endpoint');
-    expect(res.status).toBe(200);
-  });
-});
-```
-
-## Development Notes
-
-- **Never connect to `technique` database** - Server refuses to start
-- **Use `test` database** for all development
-- **Run `--check`** periodically to detect schema drift
-- **Run tests before pushing** - `pnpm test`
-- **Biome linting** is configured to run from the repository root
+The test suite uses Vitest and Supertest and connects to MongoDB. It uses `MONGO_DB_NAME` if set, otherwise `test`, and `ATLAS_URI` if set, otherwise `mongodb://mongodb:27017`. Point tests only at a local/test database, never staging or production.
+
+The repository-wide Biome and unused-code checks are `npm run check` and `npm run knip`; run them from the repository root before committing.
+
+## API and Project Structure
+
+The Express application is assembled in `src/app.ts`; the database connection and listener are started in `src/index.ts`.
+
+| Directory or file                      | Responsibility                                                        |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `src/routes/`                          | API route definitions                                                 |
+| `src/controllers/`                     | Request handlers                                                      |
+| `src/middleware/`                      | Authentication, authorization, request validation, and error handling |
+| `src/models/`                          | Mongoose models and indexes                                           |
+| `src/schemas/`                         | Zod request schemas                                                   |
+| `src/services/`                        | Cache and notification services                                       |
+| `src/utils/`                           | Environment parsing, logging, permissions, and helpers                |
+| `tests/`                               | Vitest and Supertest tests                                            |
+| `json-schemas/canonical-contract.json` | Canonical MongoDB document contract                                   |
+| `openapi.json`                         | OpenAPI document served by the API                                    |
+
+The API exposes route groups for articles, admin articles, auth, categories, subcategories, tags, users, authors, playlists, publications, slivers, comments, admin media, and notifications. The checked-in OpenAPI document is available at `GET /api/openapi.json`; health checks are available at `GET /api/health`.
+
+### Database Collections
+
+Collections are created from the Mongoose models in `src/models/`.
+
+| Collection          | Model              | Purpose                                                                                   |
+| ------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| `articles`          | `Article`          | Article content, author references, publication/review state, category and tag references |
+| `categories`        | `Category`         | Top-level article categories                                                              |
+| `subcategories`     | `SubCategory`      | Secondary categories                                                                      |
+| `tags`              | `Tag`              | Article tags                                                                              |
+| `users`             | `User`             | Author and editor profiles                                                                |
+| `comments`          | `Comment`          | Article comments and moderation state                                                     |
+| `commentreactions`  | `CommentReaction`  | Comment reactions                                                                         |
+| `mediaassets`       | `MediaAsset`       | Uploaded media metadata and storage keys                                                  |
+| `notifications`     | `Notification`     | User notifications                                                                        |
+| `playlists`         | `Playlist`         | Playlist records                                                                          |
+| `printpublications` | `PrintPublication` | Print issue metadata                                                                      |
+| `slivers`           | `Sliver`           | Short-lived announcements                                                                 |
+| `revokedtokens`     | `RevokedToken`     | Revoked authentication tokens                                                             |
+
+Articles reference users, categories, subcategories, and tags by `ObjectId`. Comments reference articles and can reference parent comments. Article publication and editorial review state are stored on the article document.
+
+## Request Validation and Logging
+
+Request schemas are defined with Zod in `src/schemas/` and applied by validation middleware. The API uses Pino for structured logging; development logs are pretty-printed, while production logs are JSON. Set `LOG_LEVEL` to change the log verbosity.

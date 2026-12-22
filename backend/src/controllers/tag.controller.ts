@@ -114,6 +114,14 @@ export const getTagBySlug = async (
 ): Promise<void> => {
     try {
         const { slug } = req.params;
+        if (typeof slug !== "string") {
+            res.status(400).json({
+                success: false,
+                message: "Invalid tag slug",
+            });
+            return;
+        }
+
         const tag = await Tag.findOne({ slug });
         if (!tag) {
             res.status(404).json({ success: false, message: "Tag not found" });

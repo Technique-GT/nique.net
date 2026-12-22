@@ -16,11 +16,7 @@ if (TEST_DB_NAME === "technique") {
 
 beforeAll(async () => {
     // Connect to test database
-    const uri = process.env.ATLAS_URI;
-    if (!uri) {
-        throw new Error("ATLAS_URI environment variable is required for tests");
-    }
-
+    const uri = process.env.ATLAS_URI || "mongodb://mongodb:27017";
     await mongoose.connect(uri, { dbName: TEST_DB_NAME });
 });
 

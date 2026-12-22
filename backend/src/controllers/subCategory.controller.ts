@@ -187,6 +187,14 @@ export const getSubCategoryBySlug = async (
 ): Promise<void> => {
     try {
         const { slug } = req.params;
+        if (typeof slug !== "string") {
+            res.status(400).json({
+                success: false,
+                message: "Invalid sub-category slug",
+            });
+            return;
+        }
+
         const subCategory = await SubCategory.findOne({ slug });
         if (!subCategory) {
             res.status(404).json({
