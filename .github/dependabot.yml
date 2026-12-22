@@ -4,18 +4,30 @@ updates:
       directory: /
       schedule:
           interval: weekly
+      labels:
+          - "area: infrastructure"
+          - "type: dependabot"
 
     - package-ecosystem: github-actions
       directory: /
       schedule:
           interval: weekly
+      labels:
+          - "area: infrastructure"
+          - "type: dependabot"
 
     - package-ecosystem: docker
       directory: /.devcontainer
       schedule:
           interval: weekly
+      labels:
+          - "area: infrastructure"
+          - "type: dependabot"
 
     - package-ecosystem: devcontainers
       directory: /.devcontainer
       schedule:
           interval: weekly
+      labels:
+          - "area: infrastructure"
+          - "type: dependabot"
