@@ -4,6 +4,8 @@ import {
     getArticleAuthorName,
     getArticleCategoryName,
     getArticleLink,
+    getArticleMediaUrl,
+    getYoutubeThumbnailUrl,
 } from "../utils/articlePresentation";
 
 function ArticleBlock({ article, height }: ArticleBlockProps) {
@@ -13,10 +15,8 @@ function ArticleBlock({ article, height }: ArticleBlockProps) {
 
     const artAny = article as any;
     const media = artAny.featuredMedia;
-    const rawUrl =
-        typeof media === "string"
-            ? media
-            : media?.url || artAny.featuredMediaUrl;
+    const photoUrl = getArticleMediaUrl(article);
+    const rawUrl = photoUrl ?? getYoutubeThumbnailUrl(article.youtubeVideoId);
 
     // generates variant URLs for older uploaded images
     const getFallbackUrl = (width: number, format: string) => {
@@ -51,18 +51,22 @@ function ArticleBlock({ article, height }: ArticleBlockProps) {
         >
             {rawUrl && (
                 <picture className="absolute inset-0 w-full h-full">
-                    <source
-                        srcSet={avifVariants
-                            .map((v: any) => `${v.url} ${v.width}w`)
-                            .join(", ")}
-                        type="image/avif"
-                    />
-                    <source
-                        srcSet={webpVariants
-                            .map((v: any) => `${v.url} ${v.width}w`)
-                            .join(", ")}
-                        type="image/webp"
-                    />
+                    {photoUrl && (
+                        <>
+                            <source
+                                srcSet={avifVariants
+                                    .map((v: any) => `${v.url} ${v.width}w`)
+                                    .join(", ")}
+                                type="image/avif"
+                            />
+                            <source
+                                srcSet={webpVariants
+                                    .map((v: any) => `${v.url} ${v.width}w`)
+                                    .join(", ")}
+                                type="image/webp"
+                            />
+                        </>
+                    )}
                     <img
                         src={rawUrl}
                         alt={article.title}
