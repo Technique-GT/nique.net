@@ -1,3 +1,6 @@
+# This workflow automatically bumps the version and creates a GitHub release when changes are pushed to the main branch.
+# Reference: https://github.com/mathieudutour/github-tag-action
+
 name: Bump version
 on:
     push:
