@@ -48,24 +48,24 @@ function Contact() {
     return (
         <>
             <Navbar />
-            <main className="content-page">
+            <main className="contact-page">
                 <h1>
                     Contact <i>The Technique</i>
                 </h1>
 
-                <section className="content-stack space-y-1">
+                <section className="content-stack">
                     <p>
                         Contact {renderEmailLink(general.tips)} for all story
                         tips and inquiries.
                     </p>
                     <p>
-                        To submit a letter to the editor contact{" "}
+                        To submit a letter to the editor, contact{" "}
                         {niqueStaff.opinions.name}, our Opinions Editor, at{" "}
                         {renderEmailLink(niqueStaff.opinions.email)}.
                     </p>
                     <p>
                         If you are interested in contributing to{" "}
-                        <i>The Technique</i> contact{" "}
+                        <i>The Technique</i>, contact{" "}
                         {renderEmailLink(general.hello)} and join our Slack at{" "}
                         <a
                             href="https://gt-technique.slack.com"
@@ -82,7 +82,7 @@ function Contact() {
                         {renderEmailLink(general.ads)}.
                     </p>
                     <p>
-                        For all other inquiries contact the appropriate staff
+                        For all other inquiries, contact the appropriate staff
                         member below.
                     </p>
                 </section>
