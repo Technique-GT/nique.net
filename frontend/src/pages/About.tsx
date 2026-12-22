@@ -5,6 +5,7 @@ import {
     FaLinkedin,
     FaTiktok,
     FaXTwitter,
+    FaYoutube,
 } from "react-icons/fa6";
 import Collage from "../components/Collage";
 import Navbar from "../components/Navbar";
@@ -156,6 +157,15 @@ function About() {
                             aria-label="Technique LinkedIn"
                         >
                             <FaLinkedin />
+                        </a>
+                        <a
+                            className="hover:text-nique-blue-hover"
+                            href="https://www.youtube.com/@gt_nique"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Technique YouTube"
+                        >
+                            <FaYoutube />
                         </a>
                     </p>
                 </div>
