@@ -41,19 +41,13 @@ jobs:
               run: npm ci
 
             - name: Lint
-              run: npm run check
+              run: npx biome ci
 
             - name: Knip
-              run: npm run knip
+              run: npx knip
 
             - name: Backend Test
-              run: npm --prefix backend run test
+              run: npm run test
 
-            - name: Backend Build
-              run: npm --prefix backend run build
-
-            - name: Frontend Build
-              run: npm --prefix frontend run build
-
-            - name: Dashboard Build
-              run: npm --prefix dashboard run build
+            - name: Build
+              run: npm run build
