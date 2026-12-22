@@ -5,7 +5,7 @@ import {
     FaLinkedin,
     FaTiktok,
     FaXTwitter,
-    FaYoutube
+    FaYoutube,
 } from "react-icons/fa6";
 import Collage from "../components/Collage";
 import Navbar from "../components/Navbar";
