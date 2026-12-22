@@ -14,7 +14,7 @@
     "forwardPorts": [5173, 5174, 5050],
 
     // Use 'postCreateCommand' to run commands after the container is created.
-    "postCreateCommand": "npm install && npm install -g @infisical/cli",
+    "postCreateCommand": "npm install",
 
     // Configure tool-specific properties.
     "customizations": {
