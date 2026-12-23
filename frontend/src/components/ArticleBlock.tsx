@@ -1,17 +1,16 @@
 import { Link } from "react-router-dom";
 import type { ArticleBlockProps } from "../types/article";
 import {
-    getArticleAuthorName,
     getArticleCategoryName,
     getArticleImage,
     getArticleLink,
 } from "../utils/articlePresentation";
+import AuthorByline from "./AuthorByline";
 
 function ArticleBlock({ article, height }: ArticleBlockProps) {
     const link = getArticleLink(article);
     const image = getArticleImage(article);
     const category = getArticleCategoryName(article);
-    const author = getArticleAuthorName(article);
 
     return (
         <Link
@@ -49,8 +48,7 @@ function ArticleBlock({ article, height }: ArticleBlockProps) {
                     {article.title}
                 </h3>
                 <h6 className="text-[#BAC0FF] text-sm">
-                    <span className="uppercase">{category}</span> &#8226;{" "}
-                    {author}
+                    <AuthorByline article={article} category={category} />
                 </h6>
             </div>
         </Link>

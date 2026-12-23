@@ -1,11 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import type { ArticleListProps } from "../types/article";
 import {
-    getArticleAuthorName,
     getArticleDescription,
     getArticleImage,
     getArticleLink,
 } from "../utils/articlePresentation";
+import AuthorByline from "./AuthorByline";
 
 interface SideArticleProps extends ArticleListProps {
     hasBreak?: boolean;
@@ -25,7 +25,6 @@ function SideArticle({
             {articles.map((article) => {
                 const link = getArticleLink(article);
                 const image = getArticleImage(article);
-                const author = getArticleAuthorName(article);
                 const desc = getArticleDescription(article);
                 return (
                     <div key={article._id || article.slug}>
@@ -33,12 +32,12 @@ function SideArticle({
                             className="cursor-pointer w-full grid grid-cols-4 justify-between gap-1"
                             onClick={() => navigate(link)}
                         >
-                            <div className="col-span-3 flex flex-col justify-start">
+                            <div className="col-span-3 min-w-0 flex flex-col justify-start">
                                 <h3 className="title text-[#1A1E47] font-bold text-xl/6 mb-2">
                                     {article.title}
                                 </h3>
                                 <h6 className="text-nique-blue text-sm">
-                                    {author}
+                                    <AuthorByline article={article} />
                                 </h6>
                             </div>
                             {image && (
