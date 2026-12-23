@@ -13,13 +13,7 @@
         "dev:dash": "npm run dev --workspace dashboard",
         "dev": "concurrently --kill-others --names backend,frontend,dashboard \"npm run dev:api\" \"npm run dev:web\" \"npm run dev:dash\"",
         "staging": "infisical secrets-manager run --env=staging --project-config-dir=backend -- npm run dev",
-        "test": "npm run test --workspace backend",
-        "check": "biome check",
-        "check:fix": "biome check --write",
-        "check:unsafe": "biome check --write --unsafe",
-        "knip": "knip --max-show-issues 5",
-        "knip:verbose": "knip",
-        "knip:fix": "knip --fix"
+        "test": "npm run test --workspace backend"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.11",

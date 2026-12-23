@@ -55,7 +55,7 @@ npm run test:coverage --workspace backend
 
 The test suite uses Vitest and Supertest and connects to MongoDB. It uses `MONGO_DB_NAME` if set, otherwise `test`, and `ATLAS_URI` if set, otherwise `mongodb://mongodb:27017`. Point tests only at a local/test database, never staging or production.
 
-The repository-wide Biome and unused-code checks are `npm run check` and `npm run knip`; run them from the repository root before committing.
+The repository-wide Biome and unused-code checks are `npx biome check` and `npx knip`; run them from the repository root before committing.
 
 ## API and Project Structure
 
