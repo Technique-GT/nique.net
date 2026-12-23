@@ -99,6 +99,11 @@ import { queryKeys } from "@/hooks/use-queries";
 import { withMediaSessionRevalidation } from "@/lib/media-url";
 import { getMediaImages, type MediaImagesResponse } from "@/services/media";
 
+const DEFAULT_TECH_TOWER_URL =
+    "https://sites.gatech.edu/nique-photos/files/2026/01/tech-tower-image.jpeg";
+
+const DEFAULT_TECH_TOWER_CAPTION =
+    "Photo courtesy of Georgia Tech.";
 const MEDIA_PICKER_PAGE_SIZE = 12;
 const MEDIA_PICKER_STALE_TIME_MS = 5 * 60 * 1000;
 const MEDIA_PICKER_GC_TIME_MS = 15 * 60 * 1000;
@@ -150,6 +155,13 @@ export default function ArticleForm({
     const [featuredMediaUrl, setFeaturedMediaUrl] = useState<string>(
         initialArticle?.featuredMediaUrl || "",
     );
+    const [previousMedia, setPreviousMedia] = useState<{
+        url: string;
+        caption: string;
+    } | null>(null);
+    const useDefaultTechTower =
+        featuredMediaUrl === DEFAULT_TECH_TOWER_URL &&
+        imageCaption === DEFAULT_TECH_TOWER_CAPTION;
     const [youtubeVideoInput, setYoutubeVideoInput] = useState(
         initialArticle?.youtubeVideoId
             ? `https://youtu.be/${initialArticle.youtubeVideoId}`
@@ -267,6 +279,7 @@ export default function ArticleForm({
             setSelectedTags(initialArticle.tags?.map((t) => t._id) || []);
             setSelectedAuthors(initialArticle.authors || []);
             setFeaturedMediaUrl(initialArticle.featuredMediaUrl || "");
+            setPreviousMedia(null);
             setYoutubeVideoInput(
                 initialArticle.youtubeVideoId
                     ? `https://youtu.be/${initialArticle.youtubeVideoId}`
@@ -1191,9 +1204,7 @@ export default function ArticleForm({
                 content: htmlContent,
                 editorState: content,
                 youtubeVideoId: parsedYoutubeVideoId,
-                ...(imageCaption.trim()
-                    ? { imageCaption: imageCaption.trim() }
-                    : {}),
+                imageCaption: imageCaption.trim(),
                 ...(category ? { categoryId: category } : {}),
                 ...(subcategory ? { subcategoryId: subcategory } : {}),
                 ...(selectedTags.length ? { tagIds: selectedTags } : {}),
@@ -1205,9 +1216,7 @@ export default function ArticleForm({
                               .map((a) => a._id),
                       }
                     : {}),
-                ...(featuredMediaUrl.trim()
-                    ? { featuredMediaUrl: featuredMediaUrl.trim() }
-                    : {}),
+                featuredMediaUrl: featuredMediaUrl.trim(),
                 published: isPublished,
                 allowComments,
                 isFeatured: isPublished ? isFeatured : false,
@@ -1490,6 +1499,36 @@ export default function ArticleForm({
                                         Featured Media
                                     </Label>
 
+                                    <div className="flex items-center space-x-2">
+                                        <Switch
+                                            id="default-tech-tower"
+                                            checked={useDefaultTechTower}
+                                            disabled={isLocked}
+                                            onCheckedChange={(checked) => {
+                                                if (checked) {
+                                                    setPreviousMedia({
+                                                        url: featuredMediaUrl,
+                                                        caption: imageCaption,
+                                                    });
+
+                                                    setFeaturedMediaUrl(DEFAULT_TECH_TOWER_URL);
+                                                    setImageCaption(DEFAULT_TECH_TOWER_CAPTION);
+                                                    setHideImage(false);
+                                                    clearFieldError("featuredMedia");
+                                                } else {
+                                                    setFeaturedMediaUrl(previousMedia?.url ?? "");
+                                                    setImageCaption(previousMedia?.caption ?? "");
+                                                    setPreviousMedia(null);
+                                                }
+
+                                                setMediaPreviewFailed(false);
+                                            }}
+                                        />
+                                        <Label htmlFor="default-tech-tower">
+                                            Use default Tech Tower photo
+                                        </Label>
+                                    </div>
+
                                     <MediaDropZone
                                         onUpload={(url) => {
                                             setFeaturedMediaUrl(url);
@@ -1499,7 +1538,7 @@ export default function ArticleForm({
                                                     "featuredMedia",
                                                 );
                                         }}
-                                        disabled={isLocked}
+                                        disabled={isLocked || useDefaultTechTower}
                                     />
 
                                     <div className="relative flex items-center justify-center">
@@ -1515,7 +1554,7 @@ export default function ArticleForm({
                                         <Input
                                             id="featured-media"
                                             value={featuredMediaUrl}
-                                            disabled={isLocked}
+                                            disabled={isLocked || useDefaultTechTower}
                                             onChange={(e) => {
                                                 const value = e.target.value;
                                                 setFeaturedMediaUrl(value);
@@ -1553,7 +1592,7 @@ export default function ArticleForm({
                                             onClick={
                                                 handleOpenMediaPickerFromIcon
                                             }
-                                            disabled={isLocked}
+                                            disabled={isLocked || useDefaultTechTower}
                                             className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
                                             aria-label="Open media picker"
                                         >
@@ -1573,7 +1612,7 @@ export default function ArticleForm({
                                             handleMediaPickerOpenChange
                                         }
                                         onSelect={handleMediaPickerSelect}
-                                        disabled={isLocked}
+                                        disabled={isLocked || useDefaultTechTower}
                                     />
                                 </div>
 
@@ -1627,7 +1666,7 @@ export default function ArticleForm({
                                     <Input
                                         id="image-caption"
                                         value={imageCaption}
-                                        disabled={isLocked}
+                                        disabled={isLocked || useDefaultTechTower}
                                         onChange={(e) => {
                                             const value = e.target.value;
                                             setImageCaption(value);
