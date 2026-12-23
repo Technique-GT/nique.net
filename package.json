@@ -22,9 +22,9 @@
         "knip": "^6.57.0"
     },
     "allowScripts": {
-        "@swc/core@1.15.10": true,
         "canvas@3.2.1": true,
-        "esbuild@0.25.12": true,
-        "@infisical/cli@0.45.2": true
+        "@infisical/cli@0.46.3": true,
+        "@swc/core@1.16.31": true,
+        "esbuild@0.28.2": true
     }
 }
