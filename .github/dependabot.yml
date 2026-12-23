@@ -4,6 +4,15 @@ updates:
       directory: /
       schedule:
           interval: weekly
+      groups:
+          npm-development:
+              dependency-type: "development"
+              patterns:
+                  - "*"
+          npm-production:
+              dependency-type: "production"
+              patterns:
+                  - "*"
       labels:
           - "area: infrastructure"
           - "type: dependabot"
@@ -12,6 +21,10 @@ updates:
       directory: /
       schedule:
           interval: weekly
+      groups:
+          github-actions:
+              patterns:
+                  - "*"
       labels:
           - "area: infrastructure"
           - "type: dependabot"
@@ -20,6 +33,10 @@ updates:
       directory: /.devcontainer
       schedule:
           interval: weekly
+      groups:
+          docker-images:
+              patterns:
+                  - "*"
       labels:
           - "area: infrastructure"
           - "type: dependabot"
@@ -28,6 +45,10 @@ updates:
       directory: /.devcontainer
       schedule:
           interval: weekly
+      groups:
+          devcontainer-images:
+              patterns:
+                  - "*"
       labels:
           - "area: infrastructure"
           - "type: dependabot"
