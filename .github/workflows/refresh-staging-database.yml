@@ -71,20 +71,6 @@ jobs:
                     --archive="$RUNNER_TEMP/technique.archive.gz" \
                     --gzip
 
-            - name: Clear staging sandbox collections
-              run: |
-                  set -euo pipefail
-                  docker run --rm \
-                    mongo:7.0 \
-                    mongosh "$ATLAS_URI" --quiet --eval "
-                      const stagingDb = db.getSiblingDB('$STAGING_DB_NAME');
-                      for (const name of stagingDb.getCollectionNames()) {
-                        if (!name.startsWith('system.')) {
-                          stagingDb.getCollection(name).drop();
-                        }
-                      }
-                    "
-
             - name: Restore as staging database
               run: |
                   set -euo pipefail
@@ -93,7 +79,8 @@ jobs:
                     --archive="$RUNNER_TEMP/technique.archive.gz" \
                     --gzip \
                     --nsFrom="$PROD_DB_NAME.*" \
-                    --nsTo="${STAGING_DB_NAME}.*"
+                    --nsTo="${STAGING_DB_NAME}.*" \
+                    --drop
 
             - name: Remove temporary dump
               if: always()
