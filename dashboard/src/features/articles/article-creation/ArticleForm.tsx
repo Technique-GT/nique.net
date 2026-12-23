@@ -100,10 +100,10 @@ import { withMediaSessionRevalidation } from "@/lib/media-url";
 import { getMediaImages, type MediaImagesResponse } from "@/services/media";
 
 const DEFAULT_TECH_TOWER_URL =
-    "https://media.nique.net/2026/10/georgia_tech_1_.jpeg";
+    "https://sites.gatech.edu/nique-photos/files/2026/01/tech-tower-image.jpeg";
 
 const DEFAULT_TECH_TOWER_CAPTION =
-    "Photo courtesy of Georgia Tech Alumni Association.";
+    "Photo courtesy of Georgia Tech.";
 const MEDIA_PICKER_PAGE_SIZE = 12;
 const MEDIA_PICKER_STALE_TIME_MS = 5 * 60 * 1000;
 const MEDIA_PICKER_GC_TIME_MS = 15 * 60 * 1000;
