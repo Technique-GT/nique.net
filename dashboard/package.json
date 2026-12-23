@@ -64,14 +64,14 @@
         "zustand": "^5.0.6"
     },
     "devDependencies": {
-        "@tanstack/react-query-devtools": "^5.83.0",
-        "@tanstack/react-router-devtools": "^1.129.0",
-        "@tanstack/router-plugin": "^1.129.0",
-        "@types/node": "^24.0.15",
+        "@tanstack/react-query-devtools": "^5.108.9",
+        "@tanstack/react-router-devtools": "^1.167.5",
+        "@tanstack/router-plugin": "^1.170.1",
+        "@types/node": "^26.6.12",
         "@types/react": "^19.1.8",
         "@types/react-dom": "^19.1.6",
-        "@vitejs/plugin-react-swc": "^3.11.0",
-        "typescript": "~5.8.3",
-        "vite": "^7.0.5"
+        "@vitejs/plugin-react-swc": "^4.3.3",
+        "typescript": "~7.1.2",
+        "vite": "^8.4.4"
     }
 }
