@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/devcontainers/javascript-node:5-24-trixie
+FROM mcr.microsoft.com/devcontainers/javascript-node:5-26-trixie
 ARG MONGO_TOOLS_VERSION=100.20.1
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && \

@@ -13,24 +13,18 @@
         "dev:dash": "npm run dev --workspace dashboard",
         "dev": "concurrently --kill-others --names backend,frontend,dashboard \"npm run dev:api\" \"npm run dev:web\" \"npm run dev:dash\"",
         "staging": "infisical secrets-manager run --env=staging --project-config-dir=backend -- npm run dev",
-        "test": "npm run test --workspace backend",
-        "check": "biome check",
-        "check:fix": "biome check --write",
-        "check:unsafe": "biome check --write --unsafe",
-        "knip": "knip --max-show-issues 5",
-        "knip:verbose": "knip",
-        "knip:fix": "knip --fix"
+        "test": "npm run test --workspace backend"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.11",
-        "@infisical/cli": "^0.46.4",
-        "concurrently": "^9.2.1",
-        "knip": "^6.45.0"
+        "@infisical/cli": "^0.46.3",
+        "concurrently": "^10.1.0",
+        "knip": "^6.57.0"
     },
     "allowScripts": {
-        "@swc/core@1.15.10": true,
         "canvas@3.2.1": true,
-        "esbuild@0.25.12": true,
-        "@infisical/cli@0.46.4": true
+        "@infisical/cli@0.46.3": true,
+        "@swc/core@1.16.31": true,
+        "esbuild@0.28.2": true
     }
 }

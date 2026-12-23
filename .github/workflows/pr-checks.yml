@@ -1,3 +1,6 @@
+# Validates pull requests targeting main or staging (and supports manual runs).
+# Runs repository checks, backend tests, and builds for the backend and both
+# frontends. Requires the configured test database and OAuth/JWT GitHub secrets.
 name: PR Checks
 
 on:
@@ -13,6 +16,7 @@ concurrency:
 
 permissions:
     contents: read
+    pull-requests: read
 
 jobs:
     pr-gate:
@@ -28,11 +32,31 @@ jobs:
         timeout-minutes: 25
 
         steps:
+            - name: Validate PR title
+              if: github.event_name == 'pull_request'
+              uses: amannn/action-semantic-pull-request@v6
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              with:
+                  types: |
+                      feat
+                      fix
+                      docs
+                      style
+                      refactor
+                      perf
+                      test
+                      build
+                      ci
+                      chore
+                      revert
+                  requireScope: false
+
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v7
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: 22
                   cache: npm

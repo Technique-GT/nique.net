@@ -1,0 +1,54 @@
+version: 2
+updates:
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: weekly
+      groups:
+          npm-development:
+              dependency-type: "development"
+              patterns:
+                  - "*"
+          npm-production:
+              dependency-type: "production"
+              patterns:
+                  - "*"
+      labels:
+          - "area: infrastructure"
+          - "type: dependabot"
+
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+      groups:
+          github-actions:
+              patterns:
+                  - "*"
+      labels:
+          - "area: infrastructure"
+          - "type: dependabot"
+
+    - package-ecosystem: docker
+      directory: /.devcontainer
+      schedule:
+          interval: weekly
+      groups:
+          docker-images:
+              patterns:
+                  - "*"
+      labels:
+          - "area: infrastructure"
+          - "type: dependabot"
+
+    - package-ecosystem: devcontainers
+      directory: /.devcontainer
+      schedule:
+          interval: weekly
+      groups:
+          devcontainer-images:
+              patterns:
+                  - "*"
+      labels:
+          - "area: infrastructure"
+          - "type: dependabot"
