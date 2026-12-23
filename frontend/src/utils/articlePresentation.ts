@@ -10,6 +10,27 @@ const stripHtml = (value: string) =>
 export const getArticleId = (article: ArticleDocument) =>
     article._id || article.slug || "";
 
+export const takeUniqueArticles = (
+    articles: ArticleDocument[],
+    usedIds: Set<string>,
+    limit = Infinity,
+) => {
+    const selected: ArticleDocument[] = [];
+
+    for (const article of articles) {
+        if (selected.length >= limit) break;
+
+        const id = getArticleId(article);
+
+        if (!id || usedIds.has(id)) continue;
+
+        usedIds.add(id);
+        selected.push(article);
+    }
+
+    return selected;
+};
+
 export const getArticleLink = (article: ArticleDocument) => {
     const categorySlug =
         article.categoryId && typeof article.categoryId === "object"
