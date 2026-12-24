@@ -55,7 +55,7 @@ export const getYoutubeEmbedUrl = (videoId?: string | null) =>
         ? `https://www.youtube-nocookie.com/embed/${videoId}`
         : null;
 
-export const getArticleMediaUrl = (article: ArticleDocument) => {
+const getArticleMediaUrl = (article: ArticleDocument) => {
     const media = (
         article as ArticleDocument & {
             featuredMedia?: string | { url?: string } | null;
