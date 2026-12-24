@@ -13,6 +13,7 @@ import { Categories } from "../types/categories";
 import {
     getArticleId,
     getArticleTimestamp,
+    takeUniqueArticles,
 } from "../utils/articlePresentation";
 
 // Helper to process raw articles into page sections
@@ -32,15 +33,13 @@ const processSportsArticles = (allSportsArticles: ArticleDocument[]) => {
     const orderedSports = [...stickyPosts, ...nonStickyPosts];
 
     const featured = featuredPosts[0] ?? null;
-    const orderedWithoutFeatured = featured
-        ? orderedSports.filter(
-              (article) => getArticleId(article) !== getArticleId(featured),
-          )
-        : orderedSports;
-    const recentSelection = [featured, ...orderedWithoutFeatured].filter(
-        Boolean,
-    ) as ArticleDocument[];
-    const visibleRecent = recentSelection.slice(0, 5);
+    const usedIds = new Set<string>();
+
+    const visibleRecent = takeUniqueArticles(
+        featured ? [featured, ...orderedSports] : orderedSports,
+        usedIds,
+        5,
+    );
 
     const filterBySubcategory = (
         articles: ArticleDocument[],
@@ -63,9 +62,17 @@ const processSportsArticles = (allSportsArticles: ArticleDocument[]) => {
 
     return {
         recentSportsArticles: visibleRecent,
-        techSports: filterBySubcategory(allSportsArticles, "jackets"),
-        atlSports: filterBySubcategory(allSportsArticles, "atlanta"),
-        seasonScoreboard: [] as ArticleDocument[], // No corresponding backend subcategory
+        techSports: takeUniqueArticles(
+            filterBySubcategory(allSportsArticles, "jackets"),
+            usedIds,
+            8,
+        ),
+        atlSports: takeUniqueArticles(
+            filterBySubcategory(allSportsArticles, "atlanta"),
+            usedIds,
+            6,
+        ),
+        seasonScoreboard: [] as ArticleDocument[],
     };
 };
 
@@ -263,6 +270,12 @@ function Sports() {
 
                     <InfiniteScrollModule
                         categoryId={sportsCategoryId ?? undefined}
+                        excludedArticleIds={[
+                            ...recentSportsArticles,
+                            ...techSports,
+                            ...atlSports,
+                            ...seasonScoreboard,
+                        ].map(getArticleId)}
                     />
                 </div>
 

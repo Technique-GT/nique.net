@@ -13,6 +13,7 @@ import { Categories } from "../types/categories";
 import {
     getArticleId,
     getArticleTimestamp,
+    takeUniqueArticles,
 } from "../utils/articlePresentation";
 import { toSpotifyEmbedUrl } from "../utils/spotify";
 
@@ -22,46 +23,40 @@ const processEntertainmentArticles = (allEntertainment: ArticleDocument[]) => {
     const sortByPublishedDesc = (a: ArticleDocument, b: ArticleDocument) =>
         getArticleTimestamp(b) - getArticleTimestamp(a);
 
-    // The carousel shows the three newest pinned articles.
-    const recentSelection = allEntertainment
-        .filter((article) => article.isSticky)
-        .sort(sortByPublishedDesc)
-        .slice(0, 5);
+    const sorted = [...allEntertainment].sort(sortByPublishedDesc);
+    const usedIds = new Set<string>();
 
-    const recentIds = new Set(recentSelection.map(getArticleId));
-
-    // Subsections show the newest articles, regardless of pin/star status.
-    const filterBySubcategory = (subcategory: string) =>
-        allEntertainment
-            .filter((article) => {
-                if (
-                    article.subcategoryId &&
-                    typeof article.subcategoryId === "object"
-                ) {
-                    return (
-                        article.subcategoryId.name?.toLowerCase() ===
-                        subcategory.toLowerCase()
-                    );
-                }
-                return false;
-            })
-            .sort(sortByPublishedDesc);
-
-    const filmtv = filterBySubcategory("film & tv");
-    const music = filterBySubcategory("music");
-    const artsTheater = filterBySubcategory("arts & theater");
-
-    // Keep the sidebar from repeating carousel or subsection articles.
-    const subcategoryIds = new Set(
-        [...filmtv, ...music, ...artsTheater].map(getArticleId),
+    const recentSelection = takeUniqueArticles(
+        sorted.filter((article) => article.isSticky),
+        usedIds,
+        5,
     );
 
-    const remainingEntertainment = [...allEntertainment]
-        .filter((article) => {
-            const id = getArticleId(article);
-            return !recentIds.has(id) && !subcategoryIds.has(id);
-        })
-        .sort(sortByPublishedDesc);
+    const filterBySubcategory = (subcategory: string) =>
+        sorted.filter((article) => {
+            return (
+                article.subcategoryId &&
+                typeof article.subcategoryId === "object" &&
+                article.subcategoryId.name?.toLowerCase() ===
+                    subcategory.toLowerCase()
+            );
+        });
+
+    const music = takeUniqueArticles(filterBySubcategory("music"), usedIds, 5);
+
+    const filmtv = takeUniqueArticles(
+        filterBySubcategory("film & tv"),
+        usedIds,
+        4,
+    );
+
+    const artsTheater = takeUniqueArticles(
+        filterBySubcategory("arts & theater"),
+        usedIds,
+        4,
+    );
+
+    const remainingEntertainment = takeUniqueArticles(sorted, usedIds, 5);
 
     return {
         recentEntertainment: recentSelection,
@@ -299,6 +294,13 @@ function Entertainment() {
 
                     <InfiniteScrollModule
                         categoryId={entertainmentCategoryId ?? undefined}
+                        excludedArticleIds={[
+                            ...recentEntertainment,
+                            ...music,
+                            ...filmtv,
+                            ...artsTheater,
+                            ...entertainmentArticles,
+                        ].map(getArticleId)}
                     />
                 </div>
 

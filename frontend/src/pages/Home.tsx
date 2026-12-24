@@ -51,55 +51,50 @@ function Home() {
         const stickySorted = stickyArticles
             .filter((article) => article.isSticky)
             .sort(sortByPublishedDesc);
+
         const featuredSorted = featuredArticles
             .filter((article) => article.isFeatured)
             .sort(sortByPublishedDesc);
+
         const latestFeatured = featuredSorted[0] ?? null;
-        const featuredId = latestFeatured ? getArticleId(latestFeatured) : null;
-        const mainSet = new Set(stickySorted.map(getArticleId));
-        if (featuredId) {
-            mainSet.add(featuredId);
-        }
-        const nonStickyRecent = recentArticlesData
-            .filter((article) => !mainSet.has(getArticleId(article)))
-            .sort(sortByPublishedDesc);
-        const sortedRecent = [...stickySorted, ...nonStickyRecent].filter(
-            (article) => getArticleId(article) !== featuredId,
+
+        const usedIds = new Set(
+            latestFeatured ? [getArticleId(latestFeatured)] : [],
         );
-        const recentIds = new Set([
-            ...stickySorted.slice(0, 5).map(getArticleId),
-            ...sortedRecent.slice(0, 5).map(getArticleId),
-            ...(featuredId ? [featuredId] : []),
-        ]);
 
-        const filterAndSort = (articles: ArticleDocument[]) => {
-            const sorted = articles.sort(sortByPublishedDesc);
+        const takeUnique = (articles: ArticleDocument[], limit: number) => {
+            const selected: ArticleDocument[] = [];
 
-            // Prefer articles that aren't already featured on the homepage.
-            const unique = sorted.filter(
-                (article) => !recentIds.has(getArticleId(article)),
-            );
+            for (const article of articles) {
+                const id = getArticleId(article);
 
-            // If there aren't enough unique articles, use duplicates
-            // rather than leave the section empty.
-            return unique.length >= 8
-                ? unique
-                : [
-                      ...unique,
-                      ...sorted.filter((article) =>
-                          recentIds.has(getArticleId(article)),
-                      ),
-                  ];
+                if (usedIds.has(id)) continue;
+
+                usedIds.add(id);
+                selected.push(article);
+
+                if (selected.length >= limit) break;
+            }
+
+            return selected;
         };
 
+        const recentArticles = takeUnique(
+            [...stickySorted, ...[...recentArticlesData].sort(sortByPublishedDesc)],
+            5,
+        );
+
         return {
-            recentArticles: sortedRecent,
+            recentArticles,
             featuredArticle: latestFeatured,
-            lifeArticles: filterAndSort(lifeData),
-            newsArticles: filterAndSort(newsData),
-            entertainmentArticles: filterAndSort(entertainmentData),
-            opinionArticles: filterAndSort(opinionData),
-            sportsArticles: filterAndSort(sportsData),
+            lifeArticles: takeUnique([...lifeData].sort(sortByPublishedDesc), 3),
+            newsArticles: takeUnique([...newsData].sort(sortByPublishedDesc), 3),
+            entertainmentArticles: takeUnique(
+                [...entertainmentData].sort(sortByPublishedDesc),
+                8,
+            ),
+            sportsArticles: takeUnique([...sportsData].sort(sortByPublishedDesc), 5),
+            opinionArticles: takeUnique([...opinionData].sort(sortByPublishedDesc), 4),
         };
     };
 
@@ -378,7 +373,17 @@ function Home() {
                         </div>
                     </div>
 
-                    <InfiniteScrollModule />
+                    <InfiniteScrollModule
+                        excludedArticleIds={[
+                            ...recentArticles,
+                            ...(featuredArticle ? [featuredArticle] : []),
+                            ...lifeArticles,
+                            ...newsArticles,
+                            ...entertainmentArticles,
+                            ...sportsArticles,
+                            ...sideArticles,
+                        ].map(getArticleId)}
+                    />
                 </div>
 
                 <div className="flex flex-col gap-4">

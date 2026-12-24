@@ -10,6 +10,36 @@ const stripHtml = (value: string) =>
 export const getArticleId = (article: ArticleDocument) =>
     article._id || article.slug || "";
 
+/**
+ * Selects articles that have not already been displayed on the page.
+ * Adds the selected article IDs to the used IDs set to prevent duplicates across different sections of the page.
+ *
+ * @param articles - The articles to select from.
+ * @param usedIds - Set of article IDs that have already been displayed.
+ * @param limit - Maximum number of articles to return.
+ * @returns An array of unique articles, up to the specified limit.
+ */
+export const takeUniqueArticles = (
+    articles: ArticleDocument[],
+    usedIds: Set<string>,
+    limit = Infinity,
+) => {
+    const selected: ArticleDocument[] = [];
+
+    for (const article of articles) {
+        if (selected.length >= limit) break;
+
+        const id = getArticleId(article);
+
+        if (!id || usedIds.has(id)) continue;
+
+        usedIds.add(id);
+        selected.push(article);
+    }
+
+    return selected;
+};
+
 export const getArticleLink = (article: ArticleDocument) => {
     const categorySlug =
         article.categoryId && typeof article.categoryId === "object"
