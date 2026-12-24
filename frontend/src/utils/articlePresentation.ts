@@ -10,6 +10,15 @@ const stripHtml = (value: string) =>
 export const getArticleId = (article: ArticleDocument) =>
     article._id || article.slug || "";
 
+/**
+ * Selects articles that have not already been displayed on the page.
+ * Adds the selected article IDs to the used IDs set to prevent duplicates across different sections of the page.
+ *
+ * @param articles - The articles to select from.
+ * @param usedIds - Set of article IDs that have already been displayed.
+ * @param limit - Maximum number of articles to return.
+ * @returns An array of unique articles, up to the specified limit.
+ */
 export const takeUniqueArticles = (
     articles: ArticleDocument[],
     usedIds: Set<string>,
