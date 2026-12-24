@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import ViteLogo from "@/assets/logo.svg";
-import { UserAuthForm } from "./components/user-auth-form";
+import { UserAuthForm } from "./user-auth-form";
 
-export default function SignIn2() {
+export default function SignIn() {
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const error = params.get("error");
@@ -31,7 +31,7 @@ export default function SignIn2() {
             <div className="bg-muted relative hidden h-full flex-col p-10 text-white lg:flex dark:border-r">
                 <div className="absolute inset-0 bg-linear-to-br/shorter from-nique-light-blue to-nique-blue" />
                 <div className="relative z-20 flex items-center text-lg font-medium">
-                    Technique Dashboard
+                    The Technique Dashboard
                 </div>
 
                 <img
