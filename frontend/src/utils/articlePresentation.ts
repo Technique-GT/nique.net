@@ -21,6 +21,13 @@ export const getArticleLink = (article: ArticleDocument) => {
     return `/${getArticleId(article)}`;
 };
 
+/**
+ * Retrieves all author names for an article in their assigned order.
+ * Defaults to "Technique Staff" if no valid author names are found.
+ *
+ * @param article - The article containing the author information.
+ * @returns An ordered array of author names.
+ */
 export const getArticleAuthorNames = (article: ArticleDocument) => {
     const names = [...(article.authors ?? [])]
         .sort((a, b) => a.order - b.order)
