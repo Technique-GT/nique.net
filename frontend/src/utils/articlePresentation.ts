@@ -55,13 +55,28 @@ export const getYoutubeEmbedUrl = (videoId?: string | null) =>
         ? `https://www.youtube-nocookie.com/embed/${videoId}`
         : null;
 
+const getArticleMediaUrl = (article: ArticleDocument) => {
+    const media = (
+        article as ArticleDocument & {
+            featuredMedia?: string | { url?: string } | null;
+        }
+    ).featuredMedia;
+
+    const url = typeof media === "string" ? media : media?.url;
+
+    return url?.trim() || article.featuredMediaUrl?.trim() || null;
+};
+
 export const getArticleImage = (article: ArticleDocument) => {
-    const media = article.featuredMediaUrl;
-    if (media && typeof media === "string") {
+    const media = getArticleMediaUrl(article);
+    if (media) {
         return withMediaSessionRevalidation(media);
     }
     return getYoutubeThumbnailUrl(article.youtubeVideoId);
 };
+
+export const hasArticleImage = (article: ArticleDocument) =>
+    Boolean(getArticleImage(article));
 
 export const getArticleTimestamp = (article: ArticleDocument) => {
     const raw = article.publishedAt ?? article.createdAt ?? 0;

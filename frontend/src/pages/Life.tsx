@@ -12,10 +12,12 @@ import { Categories } from "../types/categories";
 import {
     getArticleId,
     getArticleTimestamp,
+    hasArticleImage,
 } from "../utils/articlePresentation";
 
 // Helper to process raw articles into page sections
-const processLifeArticles = (allLifeArticles: ArticleDocument[]) => {
+const processLifeArticles = (articles: ArticleDocument[]) => {
+    const allLifeArticles = articles.filter(hasArticleImage);
     const sortByPublishedDesc = (a: ArticleDocument, b: ArticleDocument) =>
         getArticleTimestamp(b) - getArticleTimestamp(a);
 

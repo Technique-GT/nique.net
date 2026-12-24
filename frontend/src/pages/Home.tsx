@@ -14,6 +14,7 @@ import { Categories } from "../types/categories";
 import {
     getArticleId,
     getArticleTimestamp,
+    hasArticleImage,
 } from "../utils/articlePresentation";
 import { toSpotifyEmbedUrl } from "../utils/spotify";
 
@@ -49,10 +50,10 @@ function Home() {
             getArticleTimestamp(b) - getArticleTimestamp(a);
 
         const stickySorted = stickyArticles
-            .filter((article) => article.isSticky)
+            .filter((article) => article.isSticky && hasArticleImage(article))
             .sort(sortByPublishedDesc);
         const featuredSorted = featuredArticles
-            .filter((article) => article.isFeatured)
+            .filter((article) => article.isFeatured && hasArticleImage(article))
             .sort(sortByPublishedDesc);
         const latestFeatured = featuredSorted[0] ?? null;
         const featuredId = latestFeatured ? getArticleId(latestFeatured) : null;
@@ -61,7 +62,11 @@ function Home() {
             mainSet.add(featuredId);
         }
         const nonStickyRecent = recentArticlesData
-            .filter((article) => !mainSet.has(getArticleId(article)))
+            .filter(
+                (article) =>
+                    !mainSet.has(getArticleId(article)) &&
+                    hasArticleImage(article),
+            )
             .sort(sortByPublishedDesc);
         const sortedRecent = [...stickySorted, ...nonStickyRecent].filter(
             (article) => getArticleId(article) !== featuredId,
@@ -73,7 +78,9 @@ function Home() {
         ]);
 
         const filterAndSort = (articles: ArticleDocument[]) => {
-            const sorted = articles.sort(sortByPublishedDesc);
+            const sorted = articles
+                .filter(hasArticleImage)
+                .sort(sortByPublishedDesc);
 
             // Prefer articles that aren't already featured on the homepage.
             const unique = sorted.filter(
@@ -167,7 +174,7 @@ function Home() {
                     ),
                     articleService.fetchFeaturedArticles(controller.signal),
                     articleService.fetchRecentArticles(
-                        5,
+                        20,
                         "published",
                         controller.signal,
                     ),
