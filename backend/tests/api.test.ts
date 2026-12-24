@@ -35,28 +35,51 @@ describe("Health Endpoint", () => {
     });
 });
 
-describe("Dev Login", () => {
-    it("creates a session that can be refreshed with the configured JWT secret", async () => {
-        const user = await User.create({
-            name: `Dev Login ${Date.now()}`,
-            isAdmin: false,
-        });
-        const agent = request.agent(app);
+describe("Google Auth Development Login", () => {
+    it("logs in as Technique WebDev when NODE_ENV is development", async () => {
+        const existingUser = await User.findOne({ name: "Technique WebDev" });
+        const user =
+            existingUser ??
+            (await User.create({
+                name: "Technique WebDev",
+                isAdmin: false,
+            }));
 
+        const previousNodeEnv = env.NODE_ENV;
+        env.NODE_ENV = "development";
         try {
-            const csrfResponse = await agent.get("/api/csrf-token");
-            const loginResponse = await agent
-                .post("/api/auth/dev-login")
-                .set("x-csrf-token", csrfResponse.body.csrfToken)
-                .send({ name: user.name });
+            const response = await request(app)
+                .get("/api/auth/google")
+                .query({ redirect: "http://localhost:5174/dash" });
 
-            expect(loginResponse.status).toBe(200);
+            expect(response.status).toBe(302);
+            expect(response.headers.location).toBe(
+                "http://localhost:5174/dash",
+            );
 
-            const currentUserResponse = await agent.get("/api/auth/me");
+            const setCookieHeader = response.headers["set-cookie"];
+            const jwtCookie = Array.isArray(setCookieHeader)
+                ? setCookieHeader.find((cookie) => cookie.startsWith("jwt="))
+                : undefined;
+            expect(jwtCookie).toBeDefined();
+
+            const token = jwtCookie?.split(";")[0]?.slice("jwt=".length);
+            expect(token).toBeTruthy();
+            if (!token) {
+                throw new Error("Development login did not set a JWT cookie");
+            }
+
+            const currentUserResponse = await request(app)
+                .get("/api/auth/me")
+                .set("Authorization", `Bearer ${token}`);
+
             expect(currentUserResponse.status).toBe(200);
-            expect(currentUserResponse.body.data.name).toBe(user.name);
+            expect(currentUserResponse.body.data.name).toBe("Technique WebDev");
         } finally {
-            await User.deleteOne({ _id: user._id });
+            env.NODE_ENV = previousNodeEnv;
+            if (!existingUser) {
+                await User.deleteOne({ _id: user._id });
+            }
         }
     });
 });
