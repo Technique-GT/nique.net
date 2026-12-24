@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import _ from "lodash";
 import mongoose from "mongoose";
 import {
     type AuthRequest,
@@ -12,30 +11,45 @@ import User from "../models/User";
 import { env } from "../utils/env";
 import { hashToken, safeErrorResponse } from "../utils/security";
 
+// Type definitions for Google profile and authenticated user shape
 type GoogleProfile = {
-    name?: string;
     sub?: string;
     email?: string;
     email_verified?: boolean;
 };
 
-const AuthUser = User as unknown as mongoose.Model<any>;
+type AuthUserShape = {
+    _id: string;
+    name: string;
+    isAdmin: boolean;
+    email?: string;
+    googleSub?: string;
+    socialLinks: unknown[];
+};
 
+// Environment variables
+const isProd = env.NODE_ENV === "production";
+
+// Cookie and authentication related constants
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const OAUTH_STATE_COOKIE = "oauth_state";
 const OAUTH_REDIRECT_COOKIE = "oauth_redirect";
 
-const getCookieOptions = () => {
-    const isProd = env.NODE_ENV === "production";
-    return {
-        httpOnly: true,
-        secure: isProd,
-        sameSite: (isProd ? "none" : "lax") as "none" | "lax",
-        maxAge: COOKIE_MAX_AGE,
-    };
+const cookieOptions = {
+    httpOnly: true,
+    secure: true,
+    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
+    maxAge: COOKIE_MAX_AGE,
 };
 
-const generateToken = (user: any) => {
+// Auth user model cast to include AuthUserShape
+const AuthUser = User as unknown as mongoose.Model<AuthUserShape>;
+
+const generateToken = (user: {
+    _id: string;
+    name: string;
+    isAdmin: boolean;
+}) => {
     return jwt.sign(
         { id: user._id, name: user.name, isAdmin: user.isAdmin },
         env.JWT_TOKEN,
@@ -45,37 +59,43 @@ const generateToken = (user: any) => {
     );
 };
 
-const getAdminEmailAllowlist = () => {
-    const raw = process.env.ADMIN_EMAIL_ALLOWLIST || "";
-    return raw
-        .split(",")
-        .map((value) => value.trim().toLowerCase())
-        .filter(Boolean);
-};
-
-const isAdminEmailAllowlisted = async (
-    email: string,
-    emailVerified: boolean,
-) => {
-    if (!emailVerified || !email) return false;
-    const allowlist = getAdminEmailAllowlist();
-    if (allowlist.includes(email)) return true;
-    const adminUser = await AuthUser.exists({ email, isAdmin: true });
-    return !!adminUser;
-};
-
 const getPrimaryClientUrl = () => {
-    const raw = process.env.CLIENT_URLS || "";
+    const raw = env.CLIENT_URLS || "";
     return raw
         .split(",")
         .map((value) => value.trim())
         .find(Boolean);
 };
 
+export const getCurrentUser = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        if (!req.user?.id) {
+            res.status(401).json({
+                success: false,
+                message: "Not authenticated",
+            });
+            return;
+        }
+
+        const user = await AuthUser.findById(req.user.id).select("-password");
+        if (!user) {
+            res.status(401).json({ success: false, message: "User not found" });
+            return;
+        }
+
+        res.json({ success: true, data: user });
+    } catch (error) {
+        res.status(500).json(safeErrorResponse("Error fetching user", error));
+    }
+};
+
 export const logout = async (req: Request, res: Response): Promise<void> => {
     const token = getTokenFromRequest(req);
 
-    res.clearCookie("jwt", getCookieOptions());
+    res.clearCookie("jwt", cookieOptions);
 
     if (!token) {
         res.json({ success: true, message: "Logged out successfully" });
@@ -110,40 +130,15 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
         );
 
         res.json({ success: true, message: "Logged out successfully" });
-    } catch (error: any) {
+    } catch (error) {
         res.status(500).json(safeErrorResponse("Logout failed", error));
-    }
-};
-
-export const getCurrentUser = async (
-    req: AuthRequest,
-    res: Response,
-): Promise<void> => {
-    try {
-        if (!req.user?.id) {
-            res.status(401).json({
-                success: false,
-                message: "Not authenticated",
-            });
-            return;
-        }
-
-        const user = await AuthUser.findById(req.user.id).select("-password");
-        if (!user) {
-            res.status(401).json({ success: false, message: "User not found" });
-            return;
-        }
-
-        res.json({ success: true, data: user });
-    } catch (error: any) {
-        res.status(500).json(safeErrorResponse("Error fetching user", error));
     }
 };
 
 const buildGoogleAuthUrl = () => {
     const params = new URLSearchParams({
-        client_id: process.env.GOOGLE_CLIENT_ID as string,
-        redirect_uri: process.env.GOOGLE_REDIRECT_URI as string,
+        client_id: env.GOOGLE_CLIENT_ID as string,
+        redirect_uri: env.GOOGLE_REDIRECT_URI as string,
         response_type: "code",
         scope: "openid email profile",
         access_type: "offline",
@@ -162,9 +157,9 @@ const buildGoogleAuthUrl = () => {
 const exchangeCodeForTokens = async (code: string) => {
     const body = new URLSearchParams({
         code,
-        client_id: process.env.GOOGLE_CLIENT_ID as string,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET as string,
-        redirect_uri: process.env.GOOGLE_REDIRECT_URI as string,
+        client_id: env.GOOGLE_CLIENT_ID as string,
+        client_secret: env.GOOGLE_CLIENT_SECRET as string,
+        redirect_uri: env.GOOGLE_REDIRECT_URI as string,
         grant_type: "authorization_code",
     });
 
@@ -198,25 +193,42 @@ const fetchGoogleProfile = async (accessToken: string) => {
     return response.json();
 };
 
-export const googleAuth = (req: Request, res: Response): void => {
+export const googleAuth = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
     try {
         const redirect =
             typeof req.query.redirect === "string" ? req.query.redirect : "";
+
+        if (env.NODE_ENV === "development") {
+            const user = await AuthUser.findOne({
+                name: "Technique WebDev",
+            });
+
+            if (!user) {
+                res.status(404).json({
+                    message: "Development login account not found",
+                });
+                return;
+            }
+
+            res.cookie("jwt", generateToken(user), cookieOptions);
+            const appRedirect =
+                redirect || getPrimaryClientUrl() || env.APP_BASE_URL || "/";
+            res.redirect(appRedirect);
+            return;
+        }
+
         const { url, state } = buildGoogleAuthUrl();
 
-        res.cookie(OAUTH_STATE_COOKIE, state, {
-            ...getCookieOptions(),
-            maxAge: 10 * 60 * 1000,
-        });
+        res.cookie(OAUTH_STATE_COOKIE, state, cookieOptions);
         if (redirect) {
-            res.cookie(OAUTH_REDIRECT_COOKIE, redirect, {
-                ...getCookieOptions(),
-                maxAge: 10 * 60 * 1000,
-            });
+            res.cookie(OAUTH_REDIRECT_COOKIE, redirect, cookieOptions);
         }
 
         res.redirect(url);
-    } catch (error: any) {
+    } catch (error) {
         res.status(500).json(safeErrorResponse("Authentication failed", error));
     }
 };
@@ -238,17 +250,14 @@ export const googleAuthCallback = async (
             | string
             | undefined;
 
-        res.clearCookie(OAUTH_STATE_COOKIE, getCookieOptions());
-        res.clearCookie(OAUTH_REDIRECT_COOKIE, getCookieOptions());
+        res.clearCookie(OAUTH_STATE_COOKIE, cookieOptions);
+        res.clearCookie(OAUTH_REDIRECT_COOKIE, cookieOptions);
 
         if (error) {
             // User likely canceled the login or access was denied.
             // Redirect back to the frontend with the error.
             const appRedirect =
-                redirect ||
-                getPrimaryClientUrl() ||
-                process.env.APP_BASE_URL ||
-                "/";
+                redirect || getPrimaryClientUrl() || env.APP_BASE_URL || "/";
             const separator = appRedirect.includes("?") ? "&" : "?";
             // Append error param so frontend can show a toast/alert
             res.redirect(
@@ -264,134 +273,53 @@ export const googleAuthCallback = async (
 
         const tokenResponse = await exchangeCodeForTokens(code);
         const profile = (await fetchGoogleProfile(
-            (tokenResponse as any).access_token,
+            (tokenResponse as { access_token: string }).access_token,
         )) as GoogleProfile;
-        const fullName =
-            typeof profile?.name === "string" ? profile.name.trim() : "";
         const googleSub =
             typeof profile?.sub === "string" ? profile.sub.trim() : "";
-        const email =
-            typeof profile?.email === "string"
-                ? profile.email.trim().toLowerCase()
-                : "";
-        const emailVerified = profile?.email_verified === true;
-        const isAllowlistedAdmin = await isAdminEmailAllowlisted(
-            email,
-            emailVerified,
-        );
 
         if (!googleSub) {
             res.status(403).json({ message: "Google profile missing sub" });
             return;
         }
 
-        if (!fullName) {
-            res.status(403).json({ message: "Google profile missing name" });
-            return;
-        }
+        const email =
+            typeof profile?.email === "string"
+                ? profile.email.trim().toLowerCase()
+                : "";
+        const emailVerified = profile?.email_verified === true;
 
         let user = await AuthUser.findOne({ googleSub });
-        const emailUser =
-            !user && email ? await AuthUser.findOne({ email }) : null;
 
-        if (!user && !emailUser && !isAllowlistedAdmin) {
-            res.status(403).json({ message: "Email not authorized" });
-            return;
-        }
+        if (!user && email && emailVerified) {
+            user = await AuthUser.findOne({ email });
+            if (user?.googleSub && user.googleSub !== googleSub) {
+                res.status(403).json({
+                    message: "Google account does not match this user",
+                });
+                return;
+            }
 
-        if (!user) {
-            user =
-                emailUser ??
-                (await AuthUser.create({
-                    name: fullName,
-                    socialLinks: [],
-                    isAdmin: isAllowlistedAdmin,
-                    googleSub,
-                    ...(isAllowlistedAdmin ? { email } : {}),
-                }));
-        } else if (isAllowlistedAdmin) {
-            const updates: Record<string, any> = {};
-            if (!user.isAdmin) {
-                updates.isAdmin = true;
-            }
-            if (user.email !== email) {
-                updates.email = email;
-            }
-            if (user.googleSub !== googleSub) {
-                updates.googleSub = googleSub;
-            }
-            if (user.name !== fullName) {
-                updates.name = fullName;
-            }
-            if (Object.keys(updates).length > 0) {
-                user.set(updates);
+            if (user && !user.googleSub) {
+                user.googleSub = googleSub;
                 await user.save();
             }
         }
 
+        if (!user) {
+            res.status(403).json({ message: "User not authorized" });
+            return;
+        }
+
         const token = generateToken(user);
-        res.cookie("jwt", token, getCookieOptions());
+        res.cookie("jwt", token, cookieOptions);
 
         const appRedirect =
-            redirect ||
-            getPrimaryClientUrl() ||
-            process.env.APP_BASE_URL ||
-            "/";
+            redirect || getPrimaryClientUrl() || env.APP_BASE_URL || "/";
         res.redirect(appRedirect);
-    } catch (error: any) {
+    } catch (error) {
         res.status(500).json(
             safeErrorResponse("Authentication callback failed", error),
         );
-    }
-};
-
-/**
- * DEV-ONLY: Log in as any existing user by name, bypassing Google OAuth.
- * Returns 404 in production so the route is completely hidden.
- */
-export const devLogin = async (req: Request, res: Response): Promise<void> => {
-    if (env.NODE_ENV === "production") {
-        res.status(404).json({ message: "Not found" });
-        return;
-    }
-
-    try {
-        const name =
-            typeof req.body?.name === "string" ? req.body.name.trim() : "";
-
-        if (!name) {
-            res.status(400).json({
-                success: false,
-                message: "name is required",
-            });
-            return;
-        }
-
-        const safeName = _.escapeRegExp(name);
-        const user = await AuthUser.findOne({
-            name: { $regex: new RegExp(`^${safeName}$`, "i") },
-        });
-        if (!user) {
-            res.status(404).json({
-                success: false,
-                message: `No user found with name "${name}"`,
-            });
-            return;
-        }
-
-        const token = generateToken(user);
-        res.cookie("jwt", token, getCookieOptions());
-
-        res.json({
-            success: true,
-            data: {
-                _id: user._id,
-                name: user.name,
-                isAdmin: user.isAdmin,
-                token,
-            },
-        });
-    } catch (error: any) {
-        res.status(500).json(safeErrorResponse("Dev login failed", error));
     }
 };
