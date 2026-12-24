@@ -156,6 +156,9 @@ export function ArticleTable({
                         <TableHead className="hidden lg:table-cell">
                             Category
                         </TableHead>
+                        <TableHead className="hidden lg:table-cell">
+                            Subcategory
+                        </TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="hidden sm:table-cell">
                             Created
@@ -277,6 +280,9 @@ export function ArticleTable({
                                 </TableCell>
                                 <TableCell className="hidden lg:table-cell">
                                     {article.category?.name || "Not Set"}
+                                </TableCell>
+                                <TableCell className="hidden lg:table-cell">
+                                    {article.subcategory?.name || "Not Set"}
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex flex-col gap-1">
