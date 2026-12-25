@@ -106,11 +106,11 @@ export default function Comics() {
                     Comics &amp; Puzzles
                 </h4>
 
-                <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 mt-5">
+                <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 mt-5">
                     {comics.map((comic) => (
                         <div
                             key={comic._id}
-                            className="break-inside-avoid inline-block w-full mb-5"
+                            className="break-inside-avoid inline-block w-full mb-6"
                         >
                             <ComicCard comic={comic} />
                         </div>

@@ -258,6 +258,7 @@ export default function Article() {
         return () => controller.abort();
     }, [category, navigate, normalizedId, slug]);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll to top when navigating to a different article.
     useEffect(() => {
         window.scrollTo(0, 0);
     }, [normalizedId, slug]);
@@ -382,6 +383,7 @@ export default function Article() {
                     if (!user.name) return null;
                     return {
                         name: user.name,
+                        id: user._id,
                         href: `/author/${encodeURIComponent(user.name)}`,
                     };
                 }
@@ -392,14 +394,16 @@ export default function Article() {
                 ) {
                     return {
                         name: authorId,
+                        id: authorId,
                         href: `/author/${encodeURIComponent(authorId)}`,
                     };
                 }
 
                 return null;
             })
-            .filter((entry): entry is { name: string; href: string } =>
-                Boolean(entry),
+            .filter(
+                (entry): entry is { id: string; name: string; href: string } =>
+                    Boolean(entry),
             ) || [];
     const authorNames = authorEntries.map((author) => author.name);
 
@@ -480,10 +484,7 @@ export default function Article() {
                         <div>
                             {authorEntries.length > 0 ? (
                                 authorEntries.map((author, index) => (
-                                    <span
-                                        key={`${author.name}-${index}`}
-                                        className="inline"
-                                    >
+                                    <span key={author.id} className="inline">
                                         {index > 0 && <span> • </span>}
                                         <Link
                                             to={author.href}
@@ -605,6 +606,7 @@ export default function Article() {
                 <section className="prose prose-lg max-w-3xl mx-auto text-nique-blue article-body">
                     {sanitizedContent ? (
                         <article
+                            // biome-ignore lint/security/noDangerouslySetInnerHtml: Article HTML is sanitized using DOMPurify before rendering.
                             dangerouslySetInnerHTML={{
                                 __html: sanitizedContent,
                             }}
@@ -619,6 +621,7 @@ export default function Article() {
                             Comments ({comments.length})
                         </h3>
                         <button
+                            type="button"
                             onClick={updateCommentsSort}
                             className="text-sm text-nique-blue underline"
                         >
@@ -659,6 +662,7 @@ export default function Article() {
 
                             {numCommentsToView < comments.length && (
                                 <button
+                                    type="button"
                                     onClick={() =>
                                         setNumCommentsToView((prev) => prev + 5)
                                     }
@@ -696,6 +700,7 @@ export default function Article() {
                                 )}
                                 <div className="flex flex-row">
                                     <button
+                                        type="button"
                                         onClick={handleSubmitComment}
                                         disabled={
                                             !newCommentText.trim() ||

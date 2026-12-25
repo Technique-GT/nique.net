@@ -161,7 +161,9 @@ export function createApp() {
         .map((value) => value.trim())
         .filter(Boolean);
 
-    configuredClientOrigins.forEach((origin) => allowedOrigins.add(origin));
+    configuredClientOrigins.forEach((origin) => {
+        allowedOrigins.add(origin);
+    });
 
     app.use(
         cors({

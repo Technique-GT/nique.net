@@ -43,6 +43,29 @@ type CommentContentRef = {
     comicId?: string | { title?: string } | null;
 };
 
+/** Returns the title and type of content a comment belongs to. */
+const getContentTitle = (comment: CommentContentRef) => {
+    if (comment.comicId) {
+        const title =
+            typeof comment.comicId === "object"
+                ? comment.comicId.title
+                : undefined;
+
+        return `Comic: ${title || "Unknown comic"}`;
+    }
+
+    if (comment.articleId) {
+        const title =
+            typeof comment.articleId === "object"
+                ? comment.articleId.title
+                : undefined;
+
+        return title || "Unknown article";
+    }
+
+    return "Unknown content";
+};
+
 export default function CommentsManagement() {
     const [searchTerm, setSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -79,29 +102,6 @@ export default function CommentsManagement() {
         } catch (_error) {
             toast.error("Failed to delete comment");
         }
-    };
-
-    /** Returns the title and type of content a comment belongs to. */
-    const getContentTitle = (comment: CommentContentRef) => {
-        if (comment.comicId) {
-            const title =
-                typeof comment.comicId === "object"
-                    ? comment.comicId.title
-                    : undefined;
-
-            return `Comic: ${title || "Unknown comic"}`;
-        }
-
-        if (comment.articleId) {
-            const title =
-                typeof comment.articleId === "object"
-                    ? comment.articleId.title
-                    : undefined;
-
-            return title || "Unknown article";
-        }
-
-        return "Unknown content";
     };
 
     const filteredComments = useMemo(() => {
