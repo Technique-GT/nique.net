@@ -58,6 +58,23 @@ function getErrorMessage(error: unknown, fallback: string) {
     return fallback;
 }
 
+/**
+ * Returns a valid HTTP or HTTPS image URL, or null if invalid.
+ */
+function getSafeImageUrl(value: string): string | null {
+    try {
+        const url = new URL(value.trim());
+
+        if (url.protocol === "https:" || url.protocol === "http:") {
+            return url.href;
+        }
+
+        return null;
+    } catch {
+        return null;
+    }
+}
+
 /** Displays the form for creating and editing comics. */
 export default function ComicForm({
     authors,
@@ -71,6 +88,7 @@ export default function ComicForm({
 
     const [title, setTitle] = useState(initialComic?.title || "");
     const [imageUrl, setImageUrl] = useState(initialComic?.imageUrl || "");
+    const safeImageUrl = getSafeImageUrl(imageUrl);
 
     const [selectedAuthors, setSelectedAuthors] = useState<string[]>(
         initialComic
@@ -585,10 +603,10 @@ export default function ComicForm({
 
                                     {!hideImage && (
                                         <div className="bg-muted/50 rounded-md overflow-hidden">
-                                            {imageUrl.trim() &&
+                                            {safeImageUrl &&
                                             !mediaPreviewFailed ? (
                                                 <img
-                                                    src={imageUrl.trim()}
+                                                    src={safeImageUrl}
                                                     alt={
                                                         title || "Comic preview"
                                                     }

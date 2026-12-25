@@ -128,8 +128,21 @@ export const getAdminComicById = async (
     req: ComicIdRequest,
     res: Response,
 ): Promise<void> => {
+    if (
+        typeof req.params.id !== "string" ||
+        !/^[a-fA-F0-9]{24}$/.test(req.params.id)
+    ) {
+        res.status(400).json({
+            success: false,
+            message: "Invalid comic id",
+        });
+        return;
+    }
+
+    const comicId = new mongoose.Types.ObjectId(req.params.id);
+
     const comic = await Comic.findOne({
-        _id: req.params.id,
+        _id: { $eq: comicId },
         ...comicScope(req),
     }).populate("authors.authorId", "name profilePictureUrl");
 
@@ -191,8 +204,21 @@ export const updateComic = async (
     req: ComicIdRequest,
     res: Response,
 ): Promise<void> => {
+    if (
+        typeof req.params.id !== "string" ||
+        !/^[a-fA-F0-9]{24}$/.test(req.params.id)
+    ) {
+        res.status(400).json({
+            success: false,
+            message: "Invalid comic id",
+        });
+        return;
+    }
+
+    const comicId = new mongoose.Types.ObjectId(req.params.id);
+
     const comic = await Comic.findOne({
-        _id: req.params.id,
+        _id: { $eq: comicId },
         ...comicScope(req),
     });
 
@@ -257,7 +283,22 @@ export const updateComicStatus = async (
     req: ComicIdRequest,
     res: Response,
 ): Promise<void> => {
-    const comic = await Comic.findById(req.params.id);
+    if (
+        typeof req.params.id !== "string" ||
+        !/^[a-fA-F0-9]{24}$/.test(req.params.id)
+    ) {
+        res.status(400).json({
+            success: false,
+            message: "Invalid comic id",
+        });
+        return;
+    }
+
+    const comicId = new mongoose.Types.ObjectId(req.params.id);
+
+    const comic = await Comic.findOne({
+        _id: { $eq: comicId },
+    });
 
     if (!comic) {
         res.status(404).json({
@@ -293,8 +334,20 @@ export const deleteComic = async (
     req: ComicIdRequest,
     res: Response,
 ): Promise<void> => {
+    if (
+        typeof req.params.id !== "string" ||
+        !/^[a-fA-F0-9]{24}$/.test(req.params.id)
+    ) {
+        res.status(400).json({
+            success: false,
+            message: "Invalid comic id",
+        });
+        return;
+    }
+
+    const comicId = new mongoose.Types.ObjectId(req.params.id);
     const comic = await Comic.findOneAndDelete({
-        _id: req.params.id,
+        _id: { $eq: comicId },
         ...comicScope(req),
         ...(req.user.isAdmin ? {} : { published: false }),
     });

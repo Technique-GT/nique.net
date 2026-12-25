@@ -65,7 +65,7 @@ export const getComicBySlug = async (
 ): Promise<void> => {
     try {
         const comic = await Comic.findOne({
-            slug: req.params.slug,
+            slug: { $eq: req.params.slug },
             published: true,
         })
             .select("title slug authors imageUrl publishedAt allowComments")
