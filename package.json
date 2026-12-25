@@ -19,7 +19,9 @@
         "@biomejs/biome": "2.6.11",
         "@infisical/cli": "^0.46.3",
         "concurrently": "^10.1.0",
-        "knip": "^6.57.0"
+        "knip": "^6.57.0",
+        "ts-node": "^10.9.2",
+        "typescript": "^7.1.2"
     },
     "allowScripts": {
         "canvas@3.2.1": true,

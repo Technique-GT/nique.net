@@ -22,11 +22,17 @@ import sliverRoutes from "./routes/sliver.routes";
 import subCategoryRoutes from "./routes/subCategory.routes";
 import tagRoutes from "./routes/tag.routes";
 import userRoutes from "./routes/user.routes";
-import { env } from "./utils/env";
+import { setEnv } from "./utils/env";
 import { logger } from "./utils/logger";
+
+
+export const env: NodeJS.ProcessEnv = setEnv();
+
 
 export function createApp() {
     const app = express();
+
+
     const isProduction = env.NODE_ENV === "production";
     const isTest = process.env.NODE_ENV === "test";
 

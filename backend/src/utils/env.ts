@@ -1,45 +1,42 @@
+import path from "node:path";
 import dotenv from "dotenv";
 import { z } from "zod";
+import { logger } from "./logger";
 
-// Load variables from the backend workspace's `.env` for local development.
-dotenv.config();
+export function getEnv(processEnv: NodeJS.ProcessEnv) {
+    const envSchema: z.ZodObject = z.object({
+        CLOUDFLARE_PURGE_ENABLED: z.enum(["true", "false"]),
+        NODE_ENV: z.enum(["development", "staging", "production"]),
+        R2_ACCESS_KEY_ID: z.string().min(1),
+        R2_ACCOUNT_ID: z.string().min(1),
+        R2_BUCKET_NAME: z.string().min(1),
+        R2_SECRET_ACCESS_KEY: z.string().min(1),
+        ATLAS_URI: z.string().min(1),
+        MONGO_DB_NAME: z.string().min(1),
+        PROD_DB_NAME: z.string().min(1),
+        STAGING_DB_NAME: z.string().min(1),
+        GOOGLE_CLIENT_ID: z.string().min(1),
+        GOOGLE_CLIENT_SECRET: z.string().min(1),
+        CLOUDFLARE_API_TOKEN: z.string().min(1),
+        CLOUDFLARE_ZONE_ID: z.string().min(1),
+        ALLOW_SEARCH_ENGINE_INDEXING: z.enum(["true", "false"]),
+        API_URL: z.url(),
+        DASHBOARD_URL: z.url(),
+        JWT_COOKIE_NAME: z.string().min(1),
+        JWT_SIGNING_SECRET: z.string().min(1),
+        MEDIA_URL: z.url(),
+        PUBLIC_URL: z.url(),
+    });
 
-// Treat missing and empty optional values as undefined.
-const optionalString = z
-    .string()
-    .optional()
-    .transform((v) => v?.trim() || undefined);
-
-const parsedEnv = z
-    .object({
-        ATLAS_URI: z.string().min(1).default("mongodb://mongodb:27017"),
-        MONGO_DB_NAME: z.string().min(1).default("nique_dev"),
-        PORT: z.coerce.number().int().min(1).max(65535).default(5050),
-        JWT_TOKEN: z.string().trim().min(1).optional(),
-        GOOGLE_CLIENT_ID: optionalString,
-        GOOGLE_CLIENT_SECRET: optionalString,
-        GOOGLE_REDIRECT_URI: optionalString,
-        CLIENT_URLS: z.string().optional(),
-        LOG_LEVEL: z.string().optional(),
-        NODE_ENV: z.string().optional().default("development"),
-        CLOUDFLARE_ZONE_ID: optionalString,
-        CLOUDFLARE_API_TOKEN: optionalString,
-        CLOUDFLARE_PURGE_ENABLED: z.coerce.boolean().optional().default(false),
-        PUBLIC_API_BASE_URL: optionalString,
-        PUBLIC_CACHE_PURGE_ORIGINS: z.string().trim().optional(),
-        R2_ACCOUNT_ID: optionalString,
-        R2_ACCESS_KEY_ID: optionalString,
-        R2_SECRET_ACCESS_KEY: optionalString,
-        R2_BUCKET_NAME: optionalString,
-        R2_PUBLIC_URL: optionalString,
-    })
-    .parse(process.env);
-
-if (parsedEnv.NODE_ENV === "production" && !parsedEnv.JWT_TOKEN) {
-    throw new Error("JWT_TOKEN is required when NODE_ENV=production");
+    envSchema.parse(processEnv);
+    return processEnv;
 }
 
-export const env = {
-    ...parsedEnv,
-    JWT_TOKEN: parsedEnv.JWT_TOKEN ?? "local-dev-only-placeholder",
-};
+export function setEnv() {
+    dotenv.config({ path: path.resolve("../../.env") });
+    return getEnv(process.env);
+}
+
+if (require.main === module) {
+    logger.info("Loaded environment variables from .env");
+}
