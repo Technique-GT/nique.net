@@ -146,7 +146,7 @@ export default function Comic() {
                     <img
                         src={comic.imageUrl}
                         alt={comic.title}
-                        className="block max-w-full h-auto mx-auto rounded-md"
+                        className="mx-auto w-auto h-auto max-w-full max-h-[900px] object-contain"
                     />
                 </figure>
 
