@@ -17,7 +17,10 @@ const Home = lazy(() => import("./pages/Home"));
 const Life = lazy(() => import("./pages/Life"));
 const Article = lazy(() => import("./pages/Article"));
 const Sports = lazy(() => import("./pages/Sports"));
+const Comics = lazy(() => import("./pages/Comics"));
+const Comic = lazy(() => import("./pages/Comic"));
 const AuthorPage = lazy(() => import("./pages/Authors"));
+const Cartoonist = lazy(() => import("./pages/Cartoonist"));
 
 const Opinions = lazy(() => import("./pages/Opinions"));
 const SearchPage = lazy(() => import("./pages/SearchPage"));
@@ -61,6 +64,11 @@ function RouteSeo() {
             title: "Sports",
             description:
                 "Georgia Tech and Atlanta sports coverage from Technique.",
+        },
+        "/comics": {
+            title: "Comics & Puzzles",
+            description:
+                "Comics and illustrations from Georgia Tech's student newspaper.",
         },
         "/about": {
             title: "About",
@@ -126,11 +134,17 @@ function App() {
                                 element={<AuthorPage />}
                             />
                             <Route
+                                path="/cartoonist/:authorName"
+                                element={<Cartoonist />}
+                            />
+                            <Route
                                 path="/:category/:slug"
                                 element={<Article />}
                             />
                             <Route path="/:id" element={<Article />} />
                             <Route path="/sports" element={<Sports />} />
+                            <Route path="/comics" element={<Comics />} />
+                            <Route path="/comics/:slug" element={<Comic />} />
                             <Route path="/search" element={<SearchPage />} />
                             <Route path="/news" element={<News />} />
                             <Route

@@ -21,8 +21,9 @@ export type MediaImagesResponse = {
     };
 };
 
-export type MediaUsageArticle = {
+export type MediaUsageItem = {
     _id: string;
+    type: "article" | "comic";
     title: string;
     slug: string;
     published: boolean;
@@ -31,9 +32,10 @@ export type MediaUsageArticle = {
 };
 
 export type MediaUsageResponse = {
-    data: MediaUsageArticle[];
+    data: MediaUsageItem[];
     pagination: {
         total: number;
+        comicCount: number;
         page: number;
         pages: number;
         limit: number;
@@ -111,11 +113,12 @@ export async function getMediaUsage(
         const typed = res as { data?: unknown; pagination?: unknown };
         return {
             data: Array.isArray(typed.data)
-                ? (typed.data as MediaUsageArticle[])
+                ? (typed.data as MediaUsageItem[])
                 : [],
             pagination:
                 (typed.pagination as MediaUsageResponse["pagination"]) ?? {
                     total: 0,
+                    comicCount: 0,
                     page: params?.page ?? 1,
                     pages: 0,
                     limit: params?.limit ?? 10,
@@ -127,6 +130,7 @@ export async function getMediaUsage(
         data: [],
         pagination: {
             total: 0,
+            comicCount: 0,
             page: params?.page ?? 1,
             pages: 0,
             limit: params?.limit ?? 10,

@@ -36,6 +36,7 @@ const NavLinks = () => {
             <ReactiveLink name="Opinions" path="/opinions" />
             <ReactiveLink name="Entertainment" path="/entertainment" />
             <ReactiveLink name="Sports" path="/sports" />
+            <ReactiveLink name="Comics & Puzzles" path="/comics" />
             <ReactiveLink name="About" path="/about" />
             <ReactiveLink name="Submit an Ad" path="/submit-ad" />
             <ReactiveLink name="Contact Us" path="/contact" />
@@ -65,31 +66,23 @@ export default function Navbar() {
 
     // If page is scrolled past offset
     const [scrolled, setScrolled] = useState(false);
-    const scrollThreshold = 95;
 
     //If nav is at top of page
     const [navAtTop, setNavAtTop] = useState(true);
 
-    // Handle scroll event
-    const onScroll = () => {
-        //Check if page scrolled past offset
-        setScrolled(window.scrollY > scrollThreshold);
-
-        //Check if nav is at top of page
-        const navbar = document.getElementById("navbar");
-        const navbarTop = navbar ? navbar.getBoundingClientRect().top : 0;
-        if (navbarTop <= 0) {
-            setNavAtTop(true);
-        } else {
-            setNavAtTop(false);
-        }
-    };
-
     useEffect(() => {
-        // Add scroll event listener
-        window.addEventListener("scroll", onScroll);
+        const scrollThreshold = 95;
 
-        //Call onScroll on initial page load to set the correct state
+        const onScroll = () => {
+            setScrolled(window.scrollY > scrollThreshold);
+
+            const navbar = document.getElementById("navbar");
+            const navbarTop = navbar ? navbar.getBoundingClientRect().top : 0;
+
+            setNavAtTop(navbarTop <= 0);
+        };
+
+        window.addEventListener("scroll", onScroll);
         onScroll();
 
         return () => window.removeEventListener("scroll", onScroll);
@@ -210,6 +203,7 @@ export default function Navbar() {
                             />
                         </Link>
                         <button
+                            type="button"
                             onClick={toggleNavbar}
                             aria-label={
                                 isOpen
