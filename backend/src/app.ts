@@ -9,10 +9,12 @@ import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import adminArticleRoutes from "./routes/admin.articles.routes";
+import adminComicRoutes from "./routes/admin.comics.routes";
 import articleRoutes from "./routes/article.routes";
 import authRoutes from "./routes/auth.routes";
 import authorRoutes from "./routes/author.routes";
 import categoryRoutes from "./routes/category.routes";
+import comicRoutes from "./routes/comic.routes";
 import commentRoutes from "./routes/comment.routes";
 import mediaRoutes from "./routes/media.routes";
 import notificationRoutes from "./routes/notification.routes";
@@ -261,6 +263,8 @@ export function createApp() {
 
     // Routes
     app.use("/api/articles", articleRoutes);
+    app.use("/api/comics", comicRoutes);
+    app.use("/api/admin/comics", adminComicRoutes);
     app.use("/api/admin", adminArticleRoutes);
     app.use("/api/auth", authRoutes);
     app.use("/api/categories", categoryRoutes);

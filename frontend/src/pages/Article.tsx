@@ -642,7 +642,7 @@ export default function Article() {
                                             thumbsUp={com.thumbsUp}
                                             myReaction={com.myReaction}
                                             replies={com.replies}
-                                            articleId={article._id}
+                                            contentId={article._id}
                                             onReplySubmitted={() => {
                                                 setShowSubmitMessage(true);
                                                 setTimeout(

@@ -19,7 +19,8 @@ interface CommentData {
 
 interface CommentProps extends CommentData {
     depth?: number;
-    articleId: string;
+    contentId: string;
+    contentType?: "article" | "comic";
     onReplySubmitted?: () => void;
 }
 
@@ -198,11 +199,15 @@ const Comment = (data: CommentProps) => {
         setReplySubmitting(true);
         setReplyError(null);
         try {
-            await commentService.createComment(data.articleId, {
-                content: replyText.trim(),
-                username: replyName.trim() || "Anonymous",
-                parentCommentId: data.commentId,
-            });
+            await commentService.createComment(
+                data.contentId,
+                {
+                    content: replyText.trim(),
+                    username: replyName.trim() || "Anonymous",
+                    parentCommentId: data.commentId,
+                },
+                data.contentType ?? "article",
+            );
             setReplyText("");
             setReplyName("");
             setShowReplyForm(false);
@@ -318,7 +323,8 @@ const Comment = (data: CommentProps) => {
                                 key={reply.commentId}
                                 {...reply}
                                 depth={depth + 1}
-                                articleId={data.articleId}
+                                contentId={data.contentId}
+                                contentType={data.contentType ?? "article"}
                                 onReplySubmitted={data.onReplySubmitted}
                             />
                         ))}

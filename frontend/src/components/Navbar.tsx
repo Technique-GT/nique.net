@@ -36,6 +36,7 @@ const NavLinks = () => {
             <ReactiveLink name="Opinions" path="/opinions" />
             <ReactiveLink name="Entertainment" path="/entertainment" />
             <ReactiveLink name="Sports" path="/sports" />
+            <ReactiveLink name="Comics & Puzzles" path="/comics" />
             <ReactiveLink name="About" path="/about" />
             <ReactiveLink name="Submit an Ad" path="/submit-ad" />
             <ReactiveLink name="Contact Us" path="/contact" />
