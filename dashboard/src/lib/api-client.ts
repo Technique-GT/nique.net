@@ -3,7 +3,7 @@ import axios from "axios";
 
 // Create a configured axios instance
 export const apiClient = axios.create({
-    baseURL: env.API_URL,
+    baseURL: env.VITE_API_URL,
     withCredentials: true, // Send cookies with every request
     headers: {
         "Content-Type": "application/json",
@@ -30,7 +30,7 @@ apiClient.interceptors.request.use(
             if (!csrfToken) {
                 try {
                     const response = await axios.get(
-                        `${env.API_URL}/csrf-token`,
+                        `${env.VITE_API_URL}/csrf-token`,
                         {
                             withCredentials: true,
                         },

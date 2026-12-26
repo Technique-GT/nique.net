@@ -6,7 +6,6 @@
         "./publicEnv": "./publicEnv.ts"
     },
     "dependencies": {
-        "dotenv": "^18.0.10",
         "zod": "^4.1.12"
     }
 }

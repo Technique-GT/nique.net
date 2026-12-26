@@ -1,32 +1,45 @@
 import { z } from "zod";
 
 export const localDevelopmentEnv = {
-    NODE_ENV: "development",
-    PUBLIC_URL: "http://localhost:5173",
-    DASHBOARD_URL: "http://localhost:5174",
-    API_URL: "http://localhost:5050/api/",
+    VITE_APP_ENV: "development",
+    VITE_PUBLIC_URL: "http://localhost:5173",
+    VITE_DASHBOARD_URL: "http://localhost:5174",
+    VITE_API_URL: "http://localhost:5050/api/",
 };
 
-export function getEnv(metaEnv: Record<string, string>) {
-    const envToParse =
-        import.meta.env.NODE_ENV === undefined ? localDevelopmentEnv : metaEnv;
+export function getEnv(metaEnv: Record<string, string | boolean | undefined>) {
+    const mode = metaEnv.VITE_APP_ENV;
+    const isDevelopment = mode === undefined || mode === "development";
 
-    const parsed = z
+    return z
         .object({
-            NODE_ENV: z.enum([
+            VITE_APP_ENV: z.enum([
                 "development",
                 "local-staging",
                 "staging",
                 "production",
                 "test",
             ]),
-            PUBLIC_URL: z.url(),
-            DASHBOARD_URL: z.url(),
-            API_URL: z.url(),
+            VITE_PUBLIC_URL: z.url(),
+            VITE_DASHBOARD_URL: z.url(),
+            VITE_API_URL: z.url(),
         })
-        .parse(envToParse);
-
-    return parsed;
+        .parse({
+            VITE_APP_ENV: mode ?? localDevelopmentEnv.VITE_APP_ENV,
+            VITE_PUBLIC_URL:
+                metaEnv.VITE_PUBLIC_URL ??
+                (isDevelopment
+                    ? localDevelopmentEnv.VITE_PUBLIC_URL
+                    : undefined),
+            VITE_DASHBOARD_URL:
+                metaEnv.VITE_DASHBOARD_URL ??
+                (isDevelopment
+                    ? localDevelopmentEnv.VITE_DASHBOARD_URL
+                    : undefined),
+            VITE_API_URL:
+                metaEnv.VITE_API_URL ??
+                (isDevelopment ? localDevelopmentEnv.VITE_API_URL : undefined),
+        });
 }
 
 export const env = getEnv(import.meta.env);

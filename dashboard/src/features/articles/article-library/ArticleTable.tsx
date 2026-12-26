@@ -107,7 +107,7 @@ export function ArticleTable({
     const handleViewOnTechnique = (article: Article) => {
         if (article.status !== "published" || !article.slug) return;
         const rawUrl =
-            env.PUBLIC_URL;
+            env.VITE_PUBLIC_URL;
         const baseUrl = rawUrl.replace(/\/+$/, "");
         window.open(
             `${baseUrl}/articles/${article.slug}`,

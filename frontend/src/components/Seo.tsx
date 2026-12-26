@@ -12,10 +12,10 @@ type SeoProps = {
 };
 
 const SITE_URL = (
-    (env.PUBLIC_URL as string | undefined) || "https://nique.net"
+    (env.VITE_PUBLIC_URL as string | undefined) || "https://nique.net"
 ).replace(/\/+$/, "");
 const INDEXABLE_FRONTEND_HOSTS = new Set(["nique.net", "www.nique.net"]);
-const ALLOW_INDEXING = env.NODE_ENV === "production";
+const ALLOW_INDEXING = env.VITE_APP_ENV === "production";
 
 const DEFAULT_DESCRIPTION =
     "Technique is Georgia Tech's independent student newspaper covering campus news, life, sports, entertainment, and opinion.";

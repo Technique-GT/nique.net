@@ -35,7 +35,7 @@ Most settings are parsed in `src/utils/env.ts`. The auth controller also reads `
 | `LOG_LEVEL`                                                                                    | `info`                    | Pino log level                                              |
 | `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`                                                   | —                         | Cloudflare cache purge credentials                          |
 | `CLOUDFLARE_PURGE_ENABLED`                                                                     | `false`                   | Enables Cloudflare cache purging                            |
-| `PUBLIC_API_BASE_URL`, `PUBLIC_CACHE_PURGE_ORIGINS`                                            | —                         | Public cache-purge configuration                            |
+| `PUBLIC_API_URL`, `PUBLIC_CACHE_PURGE_ORIGINS`                                                 | —                         | Public cache-purge configuration                            |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` | —                         | Cloudflare R2 media storage                                 |
 
 Optional integration strings normalized by the environment parser are trimmed, and blank values are treated as unset. Keep credentials out of source control. For staging, use the repository's `npm run staging` workflow rather than copying staging values into a local `.env`.

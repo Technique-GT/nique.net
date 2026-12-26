@@ -399,18 +399,31 @@ Legend: no frontend in-memory article/category cache`}
                             <h1>Staging Configuration</h1>
                             <ul className="list-disc space-y-2 pl-4">
                                 <li>
-                                    Dashboard preview should set{" "}
+                                    Frontend and dashboard builds should set{" "}
+                                    <code>VITE_APP_ENV</code>,{" "}
+                                    <code>VITE_PUBLIC_URL</code>, and{" "}
+                                    <code>VITE_DASHBOARD_URL</code> for their
+                                    deployment environment. Set{" "}
+                                    <code>VITE_API_URL</code> in both builds to
+                                    the matching API origin.
+                                </li>
+                                <li>
+                                    Staging builds should set{" "}
                                     <code>
-                                        VITE_API_BASE_URL=https://api-staging.nique.net
+                                        VITE_API_URL=https://api-staging.nique.net
                                     </code>
                                     .
                                 </li>
                                 <li>
-                                    Production dashboard should set{" "}
+                                    Production builds should set{" "}
                                     <code>
-                                        VITE_API_BASE_URL=https://api.nique.net
+                                        VITE_API_URL=https://api.nique.net
                                     </code>
                                     .
+                                </li>
+                                <li>
+                                    Set <code>VITE_ALLOW_INDEXING=true</code>{" "}
+                                    only for the production public frontend.
                                 </li>
                                 <li>
                                     Backend CORS should use{" "}

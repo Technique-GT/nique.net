@@ -225,7 +225,7 @@ const fetchArticleBySlug = async (
 };
 
 const recordArticleView = async (id: string): Promise<void> => {
-    const url = `${env.API_URL}/articles/${id}/view`;
+    const url = `${env.VITE_API_URL}/articles/${id}/view`;
 
     if (
         typeof navigator !== "undefined" &&

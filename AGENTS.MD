@@ -49,7 +49,7 @@ npm run build                        # typecheck and build all workspaces
 
 ## API Conventions
 
-- Base URL: `VITE_API_BASE_URL` (default `http://localhost:5050/api`)
+- Base URL: `VITE_API_URL` (default `http://localhost:5050/api`)
 - Response wrapper: `{ success: boolean, data: T, pagination?: {...} }`
 - Dashboard services in `dashboard/src/services/*` unwrap via `api-client.ts`
 - Auth tokens: Check how they're stored (httpOnly cookies vs localStorage) and validated

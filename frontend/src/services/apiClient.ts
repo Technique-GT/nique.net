@@ -6,7 +6,7 @@ import axios from "axios";
  * All services should import this instead of creating their own axios.create().
  */
 const apiClient = axios.create({
-    baseURL: env.API_URL,
+    baseURL: env.VITE_API_URL,
     withCredentials: true,
 });
 
@@ -30,7 +30,7 @@ apiClient.interceptors.request.use(
             if (!csrfToken) {
                 try {
                     const response = await axios.get(
-                        `${env.API_URL}/csrf-token`,
+                        `${env.VITE_API_URL}/csrf-token`,
                         {
                             withCredentials: true,
                         },
