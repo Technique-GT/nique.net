@@ -7,7 +7,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
-import { env } from "./env";
+import { env } from "#env";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import adminArticleRoutes from "./routes/admin.articles.routes";
 import articleRoutes from "./routes/article.routes";

@@ -12,7 +12,7 @@
         "dev:web": "npm run dev --workspace frontend",
         "dev:dash": "npm run dev --workspace dashboard",
         "dev": "concurrently --kill-others --names backend,frontend,dashboard \"npm run dev:api\" \"npm run dev:web\" \"npm run dev:dash\"",
-        "staging": "infisical secrets-manager run --env=staging --project-config-dir=backend -- npm run dev",
+        "staging": "infisical secrets-manager run --env=local-staging -- npm run dev",
         "test": "npm run test --workspace backend"
     },
     "devDependencies": {
@@ -27,5 +27,8 @@
         "@infisical/cli@0.46.3": true,
         "@swc/core@1.16.31": true,
         "esbuild@0.28.2": true
+    },
+    "imports": {
+        "#env": "sharedEnvironmentLoader/env.ts"
     }
 }

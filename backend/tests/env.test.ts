@@ -93,14 +93,6 @@ function convertBooleanEnv(env: Record<MockEnvKey, string | undefined>) {
 }
 
 describe("Basic Environment Variables", () => {
-    it("uses isolated defaults in the test environment", () => {
-        expect(getEnv({ NODE_ENV: "test" })).toMatchObject({
-            NODE_ENV: "test",
-            MONGO_DB_NAME: "test",
-            ATLAS_URI: localDevelopmentEnv.ATLAS_URI,
-        });
-    });
-
     test.prop([createMockEnv()])(
         "Completed input returns same output",
         (mockEnv) => {

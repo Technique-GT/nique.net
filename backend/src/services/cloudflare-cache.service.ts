@@ -56,8 +56,8 @@ const purgeCloudflareCache = async (
     }
 };
 
-export class CloudflareCacheService {
-    static async purgeEverything(): Promise<void> {
+export const CloudflareCacheService = {
+    async purgeEverything(): Promise<void> {
         if (!env.CLOUDFLARE_PURGE_ENABLED) {
             logger.debug(
                 "Cloudflare full purge skipped because it is disabled",
@@ -72,9 +72,9 @@ export class CloudflareCacheService {
             "Cloudflare purge-everything response",
             "Cloudflare purge-everything failed",
         );
-    }
+    },
 
-    static async purgeTags(tags: string[]): Promise<void> {
+    async purgeTags(tags: string[]): Promise<void> {
         const uniqueTags = Array.from(new Set(tags.filter(Boolean)));
         if (uniqueTags.length === 0) return;
 
@@ -93,9 +93,9 @@ export class CloudflareCacheService {
             "Cloudflare purge response",
             "Cloudflare cache purge failed",
         );
-    }
+    },
 
-    static async purgeUrls(urls: PurgeFile[]): Promise<void> {
+    async purgeUrls(urls: PurgeFile[]): Promise<void> {
         const uniqueUrls = Array.from(
             new Map(
                 urls
@@ -132,5 +132,5 @@ export class CloudflareCacheService {
             "Cloudflare URL purge response",
             "Cloudflare URL purge failed",
         );
-    }
-}
+    },
+};
