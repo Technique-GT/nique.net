@@ -1,9 +1,9 @@
+import { env } from "@nique/shared/publicEnv";
 import { AxiosError } from "axios";
 import { type HTMLAttributes, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { API_BASE_URL } from "@/config";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -37,7 +37,7 @@ export function UserAuthForm({ className }: UserAuthFormProps) {
         <div className={`space-y-4 ${className}`}>
             <Button className="w-full" asChild>
                 <a
-                    href={`${API_BASE_URL}/auth/google?redirect=${encodeURIComponent(`${window.location.origin}/dash`)}`}
+                    href={`${env.API_URL}/auth/google?redirect=${encodeURIComponent(`${window.location.origin}/dash`)}`}
                     className="inline-flex items-center gap-2"
                 >
                     <img

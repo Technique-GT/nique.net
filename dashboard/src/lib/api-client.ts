@@ -1,9 +1,9 @@
+import { env } from "@nique/shared/publicEnv";
 import axios from "axios";
-import { API_BASE_URL } from "../config";
 
 // Create a configured axios instance
 export const apiClient = axios.create({
-    baseURL: API_BASE_URL,
+    baseURL: env.API_URL,
     withCredentials: true, // Send cookies with every request
     headers: {
         "Content-Type": "application/json",
@@ -30,7 +30,7 @@ apiClient.interceptors.request.use(
             if (!csrfToken) {
                 try {
                     const response = await axios.get(
-                        `${API_BASE_URL}/csrf-token`,
+                        `${env.API_URL}/csrf-token`,
                         {
                             withCredentials: true,
                         },

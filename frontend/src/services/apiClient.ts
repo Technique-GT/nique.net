@@ -1,12 +1,12 @@
+import { env } from "@nique/shared/publicEnv";
 import axios from "axios";
-import { API_BASE_URL } from "../config";
 
 /**
  * Shared axios instance for calling backend.
  * All services should import this instead of creating their own axios.create().
  */
 const apiClient = axios.create({
-    baseURL: API_BASE_URL,
+    baseURL: env.API_URL,
     withCredentials: true,
 });
 
@@ -30,7 +30,7 @@ apiClient.interceptors.request.use(
             if (!csrfToken) {
                 try {
                     const response = await axios.get(
-                        `${API_BASE_URL}/csrf-token`,
+                        `${env.API_URL}/csrf-token`,
                         {
                             withCredentials: true,
                         },

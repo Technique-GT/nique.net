@@ -1,3 +1,4 @@
+import { env } from "@nique/shared/publicEnv";
 import { useEffect } from "react";
 
 type SeoProps = {
@@ -11,13 +12,10 @@ type SeoProps = {
 };
 
 const SITE_URL = (
-    (import.meta.env.VITE_SITE_URL as string | undefined) || "https://nique.net"
+    (env.PUBLIC_URL as string | undefined) || "https://nique.net"
 ).replace(/\/+$/, "");
 const INDEXABLE_FRONTEND_HOSTS = new Set(["nique.net", "www.nique.net"]);
-const ALLOW_INDEXING =
-    (
-        (import.meta.env.VITE_ALLOW_INDEXING as string | undefined) || ""
-    ).toLowerCase() === "true";
+const ALLOW_INDEXING = env.NODE_ENV === "production";
 
 const DEFAULT_DESCRIPTION =
     "Technique is Georgia Tech's independent student newspaper covering campus news, life, sports, entertainment, and opinion.";

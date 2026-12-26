@@ -33,4 +33,5 @@ export default defineConfig({
                 "@tabler/icons-react/dist/esm/icons/index.mjs",
         },
     },
+    envDir: "../.env",
 });

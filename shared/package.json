@@ -1,8 +1,12 @@
 {
-    "name": "@my-repo/shared",
+    "name": "@nique/shared",
     "version": "1.0.0",
-    "main": "index.js",
-    "imports": {
-        "#*": "./*.ts"
+    "type": "module",
+    "exports": {
+        "./publicEnv": "./publicEnv.ts"
+    },
+    "dependencies": {
+        "dotenv": "^18.0.10",
+        "zod": "^4.1.12"
     }
 }

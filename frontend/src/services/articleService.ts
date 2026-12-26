@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "../config";
+import { env } from "@nique/shared/publicEnv";
 import type { ArticleDocument, Category, FeedResponse } from "../types/article";
 import apiClient, { extractPagination, unwrap } from "./apiClient";
 
@@ -225,7 +225,7 @@ const fetchArticleBySlug = async (
 };
 
 const recordArticleView = async (id: string): Promise<void> => {
-    const url = `${API_BASE_URL}/articles/${id}/view`;
+    const url = `${env.API_URL}/articles/${id}/view`;
 
     if (
         typeof navigator !== "undefined" &&

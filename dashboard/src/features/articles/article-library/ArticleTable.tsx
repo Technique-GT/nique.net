@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { Article, PopulatedAuthor } from "./article";
+import { env } from "@nique/shared/publicEnv";
 
 interface ArticleTableProps {
     articles: Article[];
@@ -106,10 +107,7 @@ export function ArticleTable({
     const handleViewOnTechnique = (article: Article) => {
         if (article.status !== "published" || !article.slug) return;
         const rawUrl =
-            import.meta.env.VITE_FRONTEND_URL ||
-            (import.meta.env.PROD
-                ? "https://nique.net"
-                : "http://localhost:5173");
+            env.PUBLIC_URL;
         const baseUrl = rawUrl.replace(/\/+$/, "");
         window.open(
             `${baseUrl}/articles/${article.slug}`,

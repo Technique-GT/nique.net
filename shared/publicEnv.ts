@@ -1,5 +1,3 @@
-import path from "node:path";
-import dotenv from "dotenv";
 import { z } from "zod";
 
 export const localDevelopmentEnv = {
@@ -9,9 +7,9 @@ export const localDevelopmentEnv = {
     API_URL: "http://localhost:5050/api/",
 };
 
-export function getEnv(processEnv: NodeJS.ProcessEnv) {
+export function getEnv(metaEnv: Record<string, string>) {
     const envToParse =
-        processEnv.NODE_ENV === undefined ? localDevelopmentEnv : processEnv;
+        import.meta.env.NODE_ENV === undefined ? localDevelopmentEnv : metaEnv;
 
     const parsed = z
         .object({
@@ -31,5 +29,4 @@ export function getEnv(processEnv: NodeJS.ProcessEnv) {
     return parsed;
 }
 
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
-export const env = getEnv(process.env);
+export const env = getEnv(import.meta.env);

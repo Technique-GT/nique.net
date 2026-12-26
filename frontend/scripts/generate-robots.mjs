@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { env } from "@nique/shared/publicEnv";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const allowIndexing =
-    (process.env.VITE_ALLOW_INDEXING || "").toLowerCase() === "true";
+const allowIndexing = env.NODE_ENV === "production";
 const robotsPath = path.resolve(__dirname, "../public/robots.txt");
 
 const robotsContent = allowIndexing
