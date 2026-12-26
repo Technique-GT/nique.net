@@ -78,6 +78,14 @@ export const createComment = async (
             return;
         }
 
+        if (article.allowComments === false) {
+            res.status(403).json({
+                success: false,
+                message: "Comments are disabled for this article",
+            });
+            return;
+        }
+
         if (parentCommentId) {
             const parent = await Comment.findById(parentCommentId);
             if (!parent) {
@@ -276,7 +284,13 @@ export const getAllComments = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const { page = "1", limit = "50", approved, articleId } = req.query;
+        const {
+            page = "1",
+            limit = "50",
+            approved,
+            articleId,
+            search,
+        } = req.query;
 
         const filter: any = {};
 
@@ -293,7 +307,35 @@ export const getAllComments = async (
             filter.articleId = articleObjectId;
         }
 
-        if (typeof approved === "string") filter.approved = approved === "true";
+        if (typeof approved === "boolean") {
+            filter.approved = approved;
+        } else if (approved === "true" || approved === "false") {
+            filter.approved = approved === "true";
+        }
+
+        if (typeof search === "string" && search.trim()) {
+            const escapedSearch = search
+                .trim()
+                .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+            const searchRegex = new RegExp(escapedSearch, "i");
+
+            const matchingArticles = await Article.find({
+                title: searchRegex,
+            })
+                .select("_id")
+                .lean();
+
+            filter.$or = [
+                { content: searchRegex },
+                { username: searchRegex },
+                {
+                    articleId: {
+                        $in: matchingArticles.map((article) => article._id),
+                    },
+                },
+            ];
+        }
 
         const pageNum = Math.max(parseInt(page as string, 10) || 1, 1);
         const limitNum = Math.max(parseInt(limit as string, 10) || 50, 1);
@@ -394,7 +436,7 @@ export const deleteComment = async (
             return;
         }
 
-        const comment = await Comment.findByIdAndDelete(objectId);
+        const comment = await Comment.findById(objectId);
         if (!comment) {
             res.status(404).json({
                 success: false,
@@ -402,6 +444,39 @@ export const deleteComment = async (
             });
             return;
         }
+
+        // Collect the selected comment and all of its nested replies.
+        const commentIds = new Set<string>([objectId.toString()]);
+        let parentIds = [objectId.toString()];
+
+        while (parentIds.length > 0) {
+            const replies = await Comment.find({
+                parentCommentId: { $in: parentIds },
+            })
+                .select("_id")
+                .lean();
+
+            parentIds = [];
+
+            for (const reply of replies) {
+                const replyId = String(reply._id);
+
+                if (!commentIds.has(replyId)) {
+                    commentIds.add(replyId);
+                    parentIds.push(replyId);
+                }
+            }
+        }
+
+        const idsToDelete = [...commentIds];
+
+        await Comment.deleteMany({
+            _id: { $in: idsToDelete },
+        });
+
+        await CommentReaction.deleteMany({
+            commentId: { $in: idsToDelete },
+        });
 
         res.status(200).json({
             success: true,
@@ -549,6 +624,16 @@ export const setCommentReaction = async (
             return;
         }
 
+        const targetComment = await Comment.findById(objectId);
+
+        if (!targetComment) {
+            res.status(404).json({
+                success: false,
+                message: "Comment not found",
+            });
+            return;
+        }
+
         const existing = await CommentReaction.findOne({
             commentId: objectId,
             deviceId,
@@ -560,17 +645,9 @@ export const setCommentReaction = async (
 
         if (!existing) {
             if (reaction === null) {
-                const comment = await Comment.findById(objectId);
-                if (!comment) {
-                    res.status(404).json({
-                        success: false,
-                        message: "Comment not found",
-                    });
-                    return;
-                }
                 res.status(200).json({
                     success: true,
-                    data: { ...comment.toObject(), myReaction: null },
+                    data: { ...targetComment.toObject(), myReaction: null },
                 });
                 return;
             }

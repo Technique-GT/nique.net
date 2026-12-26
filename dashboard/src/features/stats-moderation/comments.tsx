@@ -8,7 +8,7 @@ import {
     Trash2,
     X,
 } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Main } from "@/components/layout/main";
 import { PageHeader } from "@/components/layout/page-header";
@@ -44,22 +44,41 @@ type CommentArticleRef = {
 
 export default function CommentsManagement() {
     const [searchTerm, setSearchTerm] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [page, setPage] = useState(1);
     const [expandedComments, setExpandedComments] = useState<Set<string>>(
         new Set(),
     );
+
+    useEffect(() => {
+        const timeout = window.setTimeout(() => {
+            setDebouncedSearch(searchTerm.trim());
+            setPage(1);
+        }, 300);
+
+        return () => window.clearTimeout(timeout);
+    }, [searchTerm]);
 
     // TanStack Query hooks
     const {
         data: commentsData,
         isLoading,
         refetch,
-    } = useComments({ limit: 100 });
-    const { data: stats } = useCommentStats();
+    } = useComments({
+        page,
+        limit: 50,
+        search: debouncedSearch || undefined,
+        ...(statusFilter === "approved" ? { approved: true } : {}),
+        ...(statusFilter === "pending" ? { approved: false } : {}),
+    });
+    const { data: stats, refetch: refetchStats } = useCommentStats();
     const updateCommentStatusMutation = useUpdateCommentStatus();
     const deleteCommentMutation = useDeleteComment();
 
     const comments = commentsData?.data ?? [];
+    const totalPages = commentsData?.pagination?.pages ?? 0;
+    const totalComments = commentsData?.pagination?.total ?? 0;
 
     const handleApprove = async (id: string, approved: boolean) => {
         try {
@@ -71,7 +90,13 @@ export default function CommentsManagement() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm("Are you sure you want to delete this comment?")) return;
+        if (
+            !confirm(
+                "Are you sure you want to delete this comment and all of its replies?",
+            )
+        ) {
+            return;
+        }
         try {
             await deleteCommentMutation.mutateAsync(id);
             toast.success("Comment deleted");
@@ -88,24 +113,6 @@ export default function CommentsManagement() {
         }
         return "Unknown article";
     };
-
-    const filteredComments = useMemo(() => {
-        return comments.filter((c) => {
-            const articleTitle = getArticleTitle(c).toLowerCase();
-
-            const matchesSearch =
-                c.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                c.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                articleTitle.includes(searchTerm.toLowerCase());
-
-            const matchesStatus =
-                statusFilter === "all" ||
-                (statusFilter === "approved" && c.approved) ||
-                (statusFilter === "pending" && !c.approved);
-
-            return matchesSearch && matchesStatus;
-        });
-    }, [comments, searchTerm, statusFilter]);
 
     const toggleExpandedComment = (id: string) => {
         setExpandedComments((prev) => {
@@ -127,21 +134,6 @@ export default function CommentsManagement() {
         });
     };
 
-    if (isLoading && comments.length === 0) {
-        return (
-            <Main>
-                <div className="flex items-center justify-center h-64">
-                    <div className="text-center">
-                        <RefreshCw className="animate-spin h-8 w-8 mx-auto mb-2 text-primary" />
-                        <p className="text-muted-foreground">
-                            Loading comments...
-                        </p>
-                    </div>
-                </div>
-            </Main>
-        );
-    }
-
     return (
         <Main>
             <PageHeader
@@ -151,7 +143,10 @@ export default function CommentsManagement() {
                     <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => refetch()}
+                        onClick={() => {
+                            void refetch();
+                            void refetchStats();
+                        }}
                         disabled={isLoading}
                     >
                         <RefreshCw
@@ -217,6 +212,7 @@ export default function CommentsManagement() {
                             <div className="flex-1 relative">
                                 <Input
                                     value={searchTerm}
+                                    maxLength={200}
                                     onChange={(e) =>
                                         setSearchTerm(e.target.value)
                                     }
@@ -228,7 +224,10 @@ export default function CommentsManagement() {
 
                             <Select
                                 value={statusFilter}
-                                onValueChange={setStatusFilter}
+                                onValueChange={(value) => {
+                                    setStatusFilter(value);
+                                    setPage(1);
+                                }}
                             >
                                 <SelectTrigger className="w-full sm:w-40">
                                     <SelectValue placeholder="Filter by status" />
@@ -273,7 +272,7 @@ export default function CommentsManagement() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {filteredComments.map((comment) => {
+                                    {comments.map((comment) => {
                                         const isExpanded = expandedComments.has(
                                             comment._id,
                                         );
@@ -394,19 +393,55 @@ export default function CommentsManagement() {
                                             </Fragment>
                                         );
                                     })}
-                                    {filteredComments.length === 0 && (
+                                    {comments.length === 0 && (
                                         <TableRow>
                                             <TableCell
                                                 colSpan={7}
                                                 className="text-center py-8 text-muted-foreground"
                                             >
-                                                No comments found.
+                                                {isLoading
+                                                    ? "Loading comments..."
+                                                    : "No comments found."}
                                             </TableCell>
                                         </TableRow>
                                     )}
                                 </TableBody>
                             </Table>
                         </div>
+                        {totalPages > 1 && (
+                            <div className="flex items-center justify-between gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                    {totalComments} comments · Page {page} of{" "}
+                                    {totalPages}
+                                </p>
+
+                                <div className="flex items-center gap-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={page <= 1 || isLoading}
+                                        onClick={() =>
+                                            setPage((prev) => prev - 1)
+                                        }
+                                    >
+                                        Previous
+                                    </Button>
+
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={
+                                            page >= totalPages || isLoading
+                                        }
+                                        onClick={() =>
+                                            setPage((prev) => prev + 1)
+                                        }
+                                    >
+                                        Next
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </CardContent>
             </Card>

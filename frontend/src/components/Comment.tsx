@@ -240,12 +240,14 @@ const Comment = (data: CommentProps) => {
                 </p>
                 <div className="flex gap-4 text-sm justify-end text-nique-blue">
                     <button
+                        type="button"
                         className="flex items-center gap-1 hover:bg-gray-100 rounded-md px-2 py-1"
                         onClick={() => setShowReplyForm((prev) => !prev)}
                     >
                         <Reply size={16} />
                     </button>
                     <button
+                        type="button"
                         className={`flex items-center gap-1 rounded-md px-2 py-1 disabled:opacity-60 ${
                             reaction === "up"
                                 ? "bg-nique-blue/5 text-nique-blue font-bold"
@@ -262,6 +264,7 @@ const Comment = (data: CommentProps) => {
                         <span>{thumbsUp}</span>
                     </button>
                     <button
+                        type="button"
                         className={`flex items-center gap-1 rounded-md px-2 py-1 disabled:opacity-60 ${
                             reaction === "down"
                                 ? "bg-nique-blue/5 text-nique-blue font-bold"
@@ -302,6 +305,7 @@ const Comment = (data: CommentProps) => {
                         )}
                         <div className="flex justify-end">
                             <button
+                                type="button"
                                 onClick={handleReplySubmit}
                                 disabled={!replyText.trim() || replySubmitting}
                                 className="px-3 py-1.5 bg-nique-blue text-white rounded-md text-sm disabled:opacity-60 disabled:cursor-not-allowed"

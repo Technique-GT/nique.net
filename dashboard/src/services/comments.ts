@@ -24,6 +24,7 @@ export type CommentsQuery = {
     limit?: number;
     approved?: boolean;
     articleId?: string;
+    search?: string;
 };
 
 export type PaginatedResponse<T> = {
