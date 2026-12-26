@@ -7,6 +7,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
+import { loadEnv } from "#env";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import adminArticleRoutes from "./routes/admin.articles.routes";
 import articleRoutes from "./routes/article.routes";
@@ -22,16 +23,12 @@ import sliverRoutes from "./routes/sliver.routes";
 import subCategoryRoutes from "./routes/subCategory.routes";
 import tagRoutes from "./routes/tag.routes";
 import userRoutes from "./routes/user.routes";
-import { setEnv } from "./utils/env";
 import { logger } from "./utils/logger";
 
-
-export const env: NodeJS.ProcessEnv = setEnv();
-
+export const env = loadEnv();
 
 export function createApp() {
     const app = express();
-
 
     const isProduction = env.NODE_ENV === "production";
     const isTest = process.env.NODE_ENV === "test";

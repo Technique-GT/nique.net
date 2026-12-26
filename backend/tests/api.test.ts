@@ -3,7 +3,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import User from "../src/models/User";
-import { env } from "../src/utils/env";
+import { env } from "../src/utils/env-config";
 
 const app = createApp();
 
