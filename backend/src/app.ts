@@ -29,10 +29,11 @@ export function createApp() {
     const app = express();
 
     const isProduction = env.NODE_ENV === "production";
-    const isTest = env.NODE_ENV === "test";
     const ignoreRateLimits = !isProduction;
-    const isLocal =
-        env.NODE_ENV === "development" || env.NODE_ENV === "local-staging";
+    const isTest =
+        env.NODE_ENV === "development" ||
+        env.NODE_ENV === "local-staging" ||
+        env.NODE_ENV === "test";
 
     // Production runs behind Cloudflare/reverse proxies.
     // Trust one proxy hop so rate limiting keys by real client IP.
@@ -200,11 +201,7 @@ export function createApp() {
         next: express.NextFunction,
     ) => {
         // Skip safe methods and test environments
-        if (
-            isLocal ||
-            isTest ||
-            ["GET", "HEAD", "OPTIONS"].includes(req.method)
-        ) {
+        if (isTest || ["GET", "HEAD", "OPTIONS"].includes(req.method)) {
             return next();
         }
 

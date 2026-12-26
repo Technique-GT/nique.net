@@ -61,7 +61,8 @@
         "tailwindcss": "^4.1.11",
         "tw-animate-css": "^1.5.0",
         "zod": "^4.0.5",
-        "zustand": "^5.1.0"
+        "zustand": "^5.1.0",
+        "@nique/shared": "*"
     },
     "devDependencies": {
         "@tanstack/react-query-devtools": "^5.108.9",

@@ -28,18 +28,9 @@ export function getEnv(processEnv: NodeJS.ProcessEnv) {
     const isStagingOrBelow = processEnv.NODE_ENV !== "production";
     const isDevelopment =
         processEnv.NODE_ENV === "development" || processEnv.NODE_ENV === "test";
-    const isTest = processEnv.NODE_ENV === "test";
 
     const envToParse =
-        processEnv.NODE_ENV === undefined
-            ? localDevelopmentEnv
-            : isTest
-              ? {
-                    ...localDevelopmentEnv,
-                    ...processEnv,
-                    MONGO_DB_NAME: processEnv.MONGO_DB_NAME || "test",
-                }
-              : processEnv;
+        processEnv.NODE_ENV === undefined ? localDevelopmentEnv : processEnv;
 
     const parsed = z
         .object({

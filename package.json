@@ -4,7 +4,8 @@
     "workspaces": [
         "backend",
         "frontend",
-        "dashboard"
+        "dashboard",
+        "shared"
     ],
     "scripts": {
         "build": "npm run build --workspace backend && npm run build --workspace frontend && npm run build --workspace dashboard",
