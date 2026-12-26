@@ -1,34 +1,14 @@
 import { fc, test } from "@fast-check/vitest";
 import { omit } from "lodash";
 import { describe, expect } from "vitest";
-import { getEnv } from "#env";
+import { getEnv, localDevelopmentEnv } from "../src/utils/env-validation";
 
-const nodeEnvOptions = new Set(["development", "staging", "production"]);
-
-const localDevelopmentEnv: Record<string, string | boolean> = {
-    CLOUDFLARE_PURGE_ENABLED: false,
-    NODE_ENV: "development",
-    R2_ACCESS_KEY_ID: "",
-    R2_ACCOUNT_ID: "",
-    R2_BUCKET_NAME: "",
-    R2_SECRET_ACCESS_KEY: "",
-    ATLAS_URI: "mongodb://mongodb:27017/",
-    MONGO_DB_NAME: "nique_dev",
-    PROD_DB_NAME: "technique",
-    STAGING_DB_NAME: "nique_dev",
-    GOOGLE_CLIENT_ID: "",
-    GOOGLE_CLIENT_SECRET: "",
-    CLOUDFLARE_API_TOKEN: "",
-    CLOUDFLARE_ZONE_ID: "",
-    ALLOW_SEARCH_ENGINE_INDEXING: false,
-    API_URL: "http://localhost:5050/api/",
-    DASHBOARD_URL: "http://localhost:5174",
-    JWT_COOKIE_NAME: "nique_local_jwt",
-    JWT_SIGNING_SECRET:
-        "82901f6d85105d4296006f8adb5ff7db7058d846e7b923b65d8a964d6bac977f",
-    MEDIA_URL: "",
-    PUBLIC_URL: "http://localhost:5173",
-};
+const nodeEnvOptions = new Set([
+    "development",
+    "local-staging",
+    "staging",
+    "production",
+]);
 
 const prodRequired = Object.keys(omit(localDevelopmentEnv, ["NODE_ENV"]));
 
@@ -44,6 +24,8 @@ const localNotRequired = [
     "R2_SECRET_ACCESS_KEY",
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_ZONE_ID",
     "MEDIA_URL",
 ];
 const localRequired = stagingRequired.filter(
@@ -52,7 +34,7 @@ const localRequired = stagingRequired.filter(
 
 const mockEnvGenerators = {
     CLOUDFLARE_PURGE_ENABLED: fc.constantFrom("true", "false"),
-    NODE_ENV: fc.constantFrom("development", "staging", "production"),
+    NODE_ENV: fc.constantFrom(...nodeEnvOptions),
     R2_ACCESS_KEY_ID: fc.string({ minLength: 1, maxLength: 100 }),
     R2_ACCOUNT_ID: fc.string({ minLength: 1, maxLength: 100 }),
     R2_BUCKET_NAME: fc.string({ minLength: 1, maxLength: 100 }),
@@ -111,6 +93,14 @@ function convertBooleanEnv(env: Record<MockEnvKey, string | undefined>) {
 }
 
 describe("Basic Environment Variables", () => {
+    it("uses isolated defaults in the test environment", () => {
+        expect(getEnv({ NODE_ENV: "test" })).toMatchObject({
+            NODE_ENV: "test",
+            MONGO_DB_NAME: "test",
+            ATLAS_URI: localDevelopmentEnv.ATLAS_URI,
+        });
+    });
+
     test.prop([createMockEnv()])(
         "Completed input returns same output",
         (mockEnv) => {
@@ -121,7 +111,9 @@ describe("Basic Environment Variables", () => {
     test.prop([createMockEnv({ NODE_ENV: undefined })])(
         "Empty NODE_ENV returns default local development values",
         (mockEnv) => {
-            expect(getEnv(mockEnv)).toEqual(localDevelopmentEnv);
+            expect(getEnv(mockEnv)).toEqual(
+                convertBooleanEnv(localDevelopmentEnv),
+            );
         },
     );
 
@@ -163,7 +155,9 @@ describe("Basic Environment Variables", () => {
     });
 
     test.prop([
-        createMockEnv({ NODE_ENV: "staging" }),
+        createMockEnv({
+            NODE_ENV: fc.constantFrom("local-staging", "staging"),
+        }),
         fc.constantFrom(...stagingRequired),
     ])("Staging throws when a required key is missing", (mockEnv, key) => {
         expect(() => getEnv(omit(mockEnv, key))).toThrow();

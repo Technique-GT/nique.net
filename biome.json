@@ -4,7 +4,6 @@
         "includes": [
             "**/*",
             "!package-lock.json",
-            "!backend/src/utils/cache-tags.ts",
             "!dashboard/public/images/favicon.svg",
             "!dashboard/public/images/favicon_light.svg",
             "!dashboard/src/index.css",

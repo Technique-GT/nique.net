@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { env } from "#env";
 import RevokedToken from "../models/RevokedToken";
-import { env } from "../utils/env";
 import { hashToken } from "../utils/security";
 
 export interface AuthRequest extends Request {
@@ -34,7 +34,7 @@ export const authMiddleware = async (
     }
 
     try {
-        const decoded = jwt.verify(token, env.JWT_TOKEN);
+        const decoded = jwt.verify(token, env.JWT_COOKIE_NAME);
         req.user = decoded;
         const tokenHash = hashToken(token);
         const revoked = await RevokedToken.exists({ tokenHash });

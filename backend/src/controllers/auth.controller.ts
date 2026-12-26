@@ -3,13 +3,13 @@ import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import _ from "lodash";
 import mongoose from "mongoose";
+import { env } from "#env";
 import {
     type AuthRequest,
     getTokenFromRequest,
 } from "../middleware/auth.middleware";
 import RevokedToken from "../models/RevokedToken";
 import User from "../models/User";
-import { env } from "../utils/env";
 import { hashToken, safeErrorResponse } from "../utils/security";
 
 type GoogleProfile = {
@@ -25,6 +25,8 @@ const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const OAUTH_STATE_COOKIE = "oauth_state";
 const OAUTH_REDIRECT_COOKIE = "oauth_redirect";
 
+const GOOGLE_REDIRECT_URI = `${env.API_URL}/auth/google/callback` as string;
+
 const getCookieOptions = () => {
     const isProd = env.NODE_ENV === "production";
     return {
@@ -38,7 +40,7 @@ const getCookieOptions = () => {
 const generateToken = (user: any) => {
     return jwt.sign(
         { id: user._id, name: user.name, isAdmin: user.isAdmin },
-        env.JWT_TOKEN,
+        env.JWT_COOKIE_NAME,
         {
             expiresIn: "7d",
         },
@@ -62,14 +64,6 @@ const isAdminEmailAllowlisted = async (
     if (allowlist.includes(email)) return true;
     const adminUser = await AuthUser.exists({ email, isAdmin: true });
     return !!adminUser;
-};
-
-const getPrimaryClientUrl = () => {
-    const raw = process.env.CLIENT_URLS || "";
-    return raw
-        .split(",")
-        .map((value) => value.trim())
-        .find(Boolean);
 };
 
 export const logout = async (req: Request, res: Response): Promise<void> => {
@@ -142,8 +136,8 @@ export const getCurrentUser = async (
 
 const buildGoogleAuthUrl = () => {
     const params = new URLSearchParams({
-        client_id: process.env.GOOGLE_CLIENT_ID as string,
-        redirect_uri: process.env.GOOGLE_REDIRECT_URI as string,
+        client_id: env.GOOGLE_CLIENT_ID as string,
+        redirect_uri: GOOGLE_REDIRECT_URI as string,
         response_type: "code",
         scope: "openid email profile",
         access_type: "offline",
@@ -162,9 +156,9 @@ const buildGoogleAuthUrl = () => {
 const exchangeCodeForTokens = async (code: string) => {
     const body = new URLSearchParams({
         code,
-        client_id: process.env.GOOGLE_CLIENT_ID as string,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET as string,
-        redirect_uri: process.env.GOOGLE_REDIRECT_URI as string,
+        client_id: env.GOOGLE_CLIENT_ID as string,
+        client_secret: env.GOOGLE_CLIENT_SECRET as string,
+        redirect_uri: GOOGLE_REDIRECT_URI as string,
         grant_type: "authorization_code",
     });
 
@@ -241,14 +235,10 @@ export const googleAuthCallback = async (
         res.clearCookie(OAUTH_STATE_COOKIE, getCookieOptions());
         res.clearCookie(OAUTH_REDIRECT_COOKIE, getCookieOptions());
 
+        const appRedirect = redirect || env.PUBLIC_URL || "/";
         if (error) {
             // User likely canceled the login or access was denied.
             // Redirect back to the frontend with the error.
-            const appRedirect =
-                redirect ||
-                getPrimaryClientUrl() ||
-                process.env.APP_BASE_URL ||
-                "/";
             const separator = appRedirect.includes("?") ? "&" : "?";
             // Append error param so frontend can show a toast/alert
             res.redirect(
@@ -332,11 +322,6 @@ export const googleAuthCallback = async (
         const token = generateToken(user);
         res.cookie("jwt", token, getCookieOptions());
 
-        const appRedirect =
-            redirect ||
-            getPrimaryClientUrl() ||
-            process.env.APP_BASE_URL ||
-            "/";
         res.redirect(appRedirect);
     } catch (error: any) {
         res.status(500).json(

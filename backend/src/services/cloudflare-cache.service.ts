@@ -1,4 +1,4 @@
-import { env } from "../utils/env";
+import { env } from "#env";
 import { logger } from "../utils/logger";
 
 const PURGE_ENDPOINT = (zoneId: string) =>

@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
-
-import { createApp } from "./app";
-import { env } from "./utils/env";
+import { createApp } from "#app";
+import { env } from "./env";
 import { logger } from "./utils/logger";
 
 if (env.MONGO_DB_NAME === "technique" && env.NODE_ENV !== "production") {
@@ -9,9 +8,9 @@ if (env.MONGO_DB_NAME === "technique" && env.NODE_ENV !== "production") {
         "Refusing to start with MONGO_DB_NAME=technique (read-only safety rule)",
     );
 }
+const PORT = 5050;
 
 const app = createApp();
-const PORT = env.PORT;
 
 // Connect to MongoDB
 logger.info({ dbName: env.MONGO_DB_NAME }, "Mongo target database");

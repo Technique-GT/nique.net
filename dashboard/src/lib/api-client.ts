@@ -1,5 +1,5 @@
+import { API_BASE_URL } from ".#env";
 import axios from "axios";
-import { API_BASE_URL } from "../config";
 
 // Create a configured axios instance
 export const apiClient = axios.create({

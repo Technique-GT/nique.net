@@ -7,7 +7,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
-import { loadEnv } from "#env";
+import { env } from "./env";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import adminArticleRoutes from "./routes/admin.articles.routes";
 import articleRoutes from "./routes/article.routes";
@@ -25,13 +25,14 @@ import tagRoutes from "./routes/tag.routes";
 import userRoutes from "./routes/user.routes";
 import { logger } from "./utils/logger";
 
-export const env = loadEnv();
-
 export function createApp() {
     const app = express();
 
     const isProduction = env.NODE_ENV === "production";
-    const isTest = process.env.NODE_ENV === "test";
+    const isTest = env.NODE_ENV === "test";
+    const ignoreRateLimits = !isProduction;
+    const isLocal =
+        env.NODE_ENV === "development" || env.NODE_ENV === "local-staging";
 
     // Production runs behind Cloudflare/reverse proxies.
     // Trust one proxy hop so rate limiting keys by real client IP.
@@ -73,20 +74,20 @@ export function createApp() {
     // Global API rate limiter
     const apiLimiter = rateLimit({
         windowMs: 15 * 60 * 1000, // 15 minutes
-        max: isTest ? 100000 : 2000, // Higher limit in tests
+        max: 2000,
         standardHeaders: true,
         legacyHeaders: false,
         message: {
             success: false,
             message: "Too many requests, please try again later.",
         },
-        skip: () => isTest, // Skip rate limiting in tests
+        skip: () => ignoreRateLimits, // Skip rate limiting in tests
     });
 
     // Stricter rate limiter for auth endpoints
     const authLimiter = rateLimit({
         windowMs: 60 * 1000, // 1 minute
-        max: isTest ? 100000 : 10, // 10 requests per minute
+        max: 10, // 10 requests per minute
         standardHeaders: true,
         legacyHeaders: false,
         message: {
@@ -95,13 +96,14 @@ export function createApp() {
                 "Too many authentication attempts, please try again later.",
         },
         // Skip low-risk session checks to avoid logging users out from transient 429s.
-        skip: (req) => isTest || req.path === "/me" || req.path === "/logout",
+        skip: (req) =>
+            ignoreRateLimits || req.path === "/me" || req.path === "/logout",
     });
 
     // Stricter rate limiter for write operations (comments, uploads)
     const writeLimiter = rateLimit({
         windowMs: 60 * 1000, // 1 minute
-        max: isTest ? 10000 : 20, // 20 writes per minute
+        max: 20, // 20 writes per minute
         standardHeaders: true,
         legacyHeaders: false,
         message: {
@@ -110,7 +112,7 @@ export function createApp() {
         },
         // Only rate-limit write attempts on these route prefixes.
         skip: (req) =>
-            isTest || ["GET", "HEAD", "OPTIONS"].includes(req.method),
+            ignoreRateLimits || ["GET", "HEAD", "OPTIONS"].includes(req.method),
     });
 
     // Basic middleware
@@ -157,12 +159,12 @@ export function createApp() {
         }
     };
 
-    const configuredClientOrigins = (env.CLIENT_URLS ?? "")
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean);
-
-    configuredClientOrigins.forEach((origin) => allowedOrigins.add(origin));
+    const configuredClientOrigins = [env.PUBLIC_URL, env.DASHBOARD_URL];
+    configuredClientOrigins.forEach((origin) => {
+        if (typeof origin === "string") {
+            allowedOrigins.add(origin);
+        }
+    });
 
     app.use(
         cors({
@@ -198,7 +200,11 @@ export function createApp() {
         next: express.NextFunction,
     ) => {
         // Skip safe methods and test environments
-        if (isTest || ["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+        if (
+            isLocal ||
+            isTest ||
+            ["GET", "HEAD", "OPTIONS"].includes(req.method)
+        ) {
             return next();
         }
 

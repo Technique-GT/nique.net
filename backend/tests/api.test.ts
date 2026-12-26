@@ -1,9 +1,9 @@
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../src/app";
+import { createApp } from "#app";
+import { env } from "#env";
 import User from "../src/models/User";
-import { env } from "../src/utils/env-config";
 
 const app = createApp();
 
@@ -13,7 +13,7 @@ const generateToken = (payload: {
     name: string;
     isAdmin: boolean;
 }) => {
-    return jwt.sign(payload, env.JWT_TOKEN, {
+    return jwt.sign(payload, env.JWT_COOKIE_NAME, {
         expiresIn: "1h",
     });
 };

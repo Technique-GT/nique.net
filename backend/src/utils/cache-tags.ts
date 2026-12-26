@@ -102,12 +102,12 @@ const addArticleTags = (tags: Set<string>, article: Partial<IArticle>) => {
     tags.add(`article:${snapshot.id}`);
     addIfPresent(tags, "article-slug", snapshot.slug || null);
     addIfPresent(tags, "category", snapshot.categoryId);
-    snapshot.tagIds.forEach((tagId: string) =>
-        addIfPresent(tags, "tag", tagId),
-    );
-    snapshot.authorIds.forEach((authorId: string) =>
-        addIfPresent(tags, "author", authorId),
-    );
+    snapshot.tagIds.forEach((tagId: string) => {
+        addIfPresent(tags, "tag", tagId);
+    });
+    snapshot.authorIds.forEach((authorId: string) => {
+        addIfPresent(tags, "author", authorId);
+    });
 
     if (snapshot.isFeatured) tags.add("articles:featured");
     if (snapshot.isSticky) tags.add("articles:sticky");
@@ -130,7 +130,9 @@ export const buildListCacheTags = (
     addIfPresent(tags, "tag", context.tagId ?? null);
     addIfPresent(tags, "author", context.authorId ?? null);
 
-    articles.forEach((article) => addArticleTags(tags, article));
+    articles.forEach((article) => {
+        addArticleTags(tags, article);
+    });
 
     return Array.from(tags);
 };
