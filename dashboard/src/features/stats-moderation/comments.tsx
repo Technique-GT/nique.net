@@ -399,7 +399,9 @@ export default function CommentsManagement() {
                                                 colSpan={7}
                                                 className="text-center py-8 text-muted-foreground"
                                             >
-                                                {isLoading ? "Loading comments..." : "No comments found."}
+                                                {isLoading
+                                                    ? "Loading comments..."
+                                                    : "No comments found."}
                                             </TableCell>
                                         </TableRow>
                                     )}
@@ -409,7 +411,8 @@ export default function CommentsManagement() {
                         {totalPages > 1 && (
                             <div className="flex items-center justify-between gap-4">
                                 <p className="text-sm text-muted-foreground">
-                                    {totalComments} comments · Page {page} of {totalPages}
+                                    {totalComments} comments · Page {page} of{" "}
+                                    {totalPages}
                                 </p>
 
                                 <div className="flex items-center gap-2">
@@ -417,7 +420,9 @@ export default function CommentsManagement() {
                                         variant="outline"
                                         size="sm"
                                         disabled={page <= 1 || isLoading}
-                                        onClick={() => setPage((prev) => prev - 1)}
+                                        onClick={() =>
+                                            setPage((prev) => prev - 1)
+                                        }
                                     >
                                         Previous
                                     </Button>
@@ -425,8 +430,12 @@ export default function CommentsManagement() {
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        disabled={page >= totalPages || isLoading}
-                                        onClick={() => setPage((prev) => prev + 1)}
+                                        disabled={
+                                            page >= totalPages || isLoading
+                                        }
+                                        onClick={() =>
+                                            setPage((prev) => prev + 1)
+                                        }
                                     >
                                         Next
                                     </Button>
