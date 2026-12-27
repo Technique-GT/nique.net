@@ -66,14 +66,6 @@ const isAdminEmailAllowlisted = async (
     return !!adminUser;
 };
 
-const getPrimaryClientUrl = () => {
-    const raw = process.env.CLIENT_URLS || "";
-    return raw
-        .split(",")
-        .map((value) => value.trim())
-        .find(Boolean);
-};
-
 export const logout = async (req: Request, res: Response): Promise<void> => {
     const token = getTokenFromRequest(req);
 
