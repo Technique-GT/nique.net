@@ -2,15 +2,15 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
+import { createApp } from "#app";
 import Article from "../src/models/Article";
 import Category from "../src/models/Category";
 import MediaAsset from "../src/models/MediaAsset";
 import Tag from "../src/models/Tag";
 import User from "../src/models/User";
 import { CloudflareCacheService } from "../src/services/cloudflare-cache.service";
-import { env } from "../src/utils/env";
 import * as r2Utils from "../src/utils/r2";
+import { testEnv } from "./setup";
 
 const app = createApp();
 
@@ -19,7 +19,7 @@ const generateToken = (payload: {
     name: string;
     isAdmin: boolean;
 }) => {
-    return jwt.sign(payload, env.JWT_TOKEN, {
+    return jwt.sign(payload, testEnv.JWT_SIGNING_SECRET, {
         expiresIn: "1h",
     });
 };

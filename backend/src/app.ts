@@ -7,6 +7,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
+import { env } from "#env";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import adminArticleRoutes from "./routes/admin.articles.routes";
 import articleRoutes from "./routes/article.routes";
@@ -22,13 +23,16 @@ import sliverRoutes from "./routes/sliver.routes";
 import subCategoryRoutes from "./routes/subCategory.routes";
 import tagRoutes from "./routes/tag.routes";
 import userRoutes from "./routes/user.routes";
-import { env } from "./utils/env";
 import { logger } from "./utils/logger";
 
 export function createApp() {
     const app = express();
+
     const isProduction = env.NODE_ENV === "production";
-    const isTest = process.env.NODE_ENV === "test";
+    const isTest =
+        env.NODE_ENV === "development" ||
+        env.NODE_ENV === "local-staging" ||
+        env.NODE_ENV === "test";
 
     // Production runs behind Cloudflare/reverse proxies.
     // Trust one proxy hop so rate limiting keys by real client IP.
@@ -154,12 +158,12 @@ export function createApp() {
         }
     };
 
-    const configuredClientOrigins = (env.CLIENT_URLS ?? "")
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean);
-
-    configuredClientOrigins.forEach((origin) => allowedOrigins.add(origin));
+    const configuredClientOrigins = [env.PUBLIC_URL, env.DASHBOARD_URL];
+    configuredClientOrigins.forEach((origin) => {
+        if (typeof origin === "string") {
+            allowedOrigins.add(origin);
+        }
+    });
 
     app.use(
         cors({

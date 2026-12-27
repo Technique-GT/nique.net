@@ -4,7 +4,7 @@ import {
     PutObjectCommand,
     S3Client,
 } from "@aws-sdk/client-s3";
-import { env } from "./env";
+import { env } from "#env";
 
 let client: S3Client | null = null;
 
@@ -42,7 +42,7 @@ export async function uploadToR2(
             ContentType: contentType,
         }),
     );
-    return `${env.R2_PUBLIC_URL}/${key}`;
+    return `${env.MEDIA_URL}/${key}`;
 }
 
 export async function deleteFromR2(key: string): Promise<void> {

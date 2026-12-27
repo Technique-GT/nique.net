@@ -1,10 +1,10 @@
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../src/app";
+import { createApp } from "#app";
 import RevokedToken from "../src/models/RevokedToken";
-import { env } from "../src/utils/env";
 import { hashToken } from "../src/utils/security";
+import { testEnv } from "./setup";
 
 const app = createApp();
 
@@ -14,7 +14,7 @@ const generateToken = (payload: {
     name: string;
     isAdmin: boolean;
 }) => {
-    return jwt.sign(payload, env.JWT_TOKEN, {
+    return jwt.sign(payload, testEnv.JWT_SIGNING_SECRET, {
         expiresIn: "1h",
     });
 };
@@ -368,7 +368,7 @@ describe("Security: Input Validation Tests", () => {
         });
 
         it("handles special regex chars in article search", async () => {
-            const specialChars = ".*+?^${}()|[]\\";
+            const specialChars = ".*+?^{}()$|[]\\";
             const res = await request(app).get(
                 `/api/articles/feed?search=${encodeURIComponent(specialChars)}`,
             );

@@ -11,6 +11,8 @@ export default defineConfig({
         port: 5174,
         strictPort: true,
     },
+    envDir: "..",
+    envPrefix: "VITE_",
     preview: {
         port: 4174,
         strictPort: true,

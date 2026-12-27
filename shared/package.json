@@ -1,0 +1,11 @@
+{
+    "name": "@nique/shared",
+    "version": "1.0.0",
+    "type": "module",
+    "exports": {
+        "./publicEnv": "./publicEnv.ts"
+    },
+    "dependencies": {
+        "zod": "^4.1.12"
+    }
+}

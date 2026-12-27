@@ -29,7 +29,7 @@ Until the full architecture is implemented:
 ## CORS Policy
 
 -   **Development**: Allows localhost and preview deployments.
--   **Production**: Strictly enforces `CLIENT_URLS` and `APP_BASE_URL` matches. Block requests from unknown origins.
+-   **Production**: Allows the configured `PUBLIC_URL` and `DASHBOARD_URL` plus the built-in production and preview origins; requests from unknown origins are blocked.
 
 ## Error Handling
 

@@ -1,11 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
-import jwt from "jsonwebtoken";
+import jwt, { type JwtPayload } from "jsonwebtoken";
+import { env } from "#env";
 import RevokedToken from "../models/RevokedToken";
-import { env } from "../utils/env";
 import { hashToken } from "../utils/security";
 
 export interface AuthRequest extends Request {
-    user?: any;
+    user?: JwtPayload | string;
 }
 
 export const getTokenFromRequest = (req: Request): string | null => {
@@ -13,8 +13,9 @@ export const getTokenFromRequest = (req: Request): string | null => {
     if (typeof header === "string" && header.startsWith("Bearer ")) {
         return header.slice("Bearer ".length).trim();
     }
-    if (typeof req.cookies?.jwt === "string" && req.cookies.jwt.trim()) {
-        return req.cookies.jwt.trim();
+    const cookieToken = req.cookies?.[env.JWT_COOKIE_NAME];
+    if (typeof cookieToken === "string" && cookieToken.trim()) {
+        return cookieToken.trim();
     }
     return null;
 };
@@ -34,7 +35,7 @@ export const authMiddleware = async (
     }
 
     try {
-        const decoded = jwt.verify(token, env.JWT_TOKEN);
+        const decoded = jwt.verify(token, env.JWT_SIGNING_SECRET);
         req.user = decoded;
         const tokenHash = hashToken(token);
         const revoked = await RevokedToken.exists({ tokenHash });
