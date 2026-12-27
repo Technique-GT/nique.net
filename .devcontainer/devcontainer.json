@@ -6,7 +6,7 @@
     "service": "app",
     "workspaceFolder": "/workspaces/nique.net",
     "features": {
-        "ghcr.io/devcontainer-config/features/dot-config:4": {},
+        "ghcr.io/devcontainer-config/features/dot-config:5": {},
         "ghcr.io/devcontainers/features/github-cli:1": {}
     },
 
