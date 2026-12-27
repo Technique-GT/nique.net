@@ -42,7 +42,7 @@ updates:
           - "type: dependabot"
 
     - package-ecosystem: devcontainers
-      directory: /.devcontainer
+      directory: /
       schedule:
           interval: weekly
       groups:
