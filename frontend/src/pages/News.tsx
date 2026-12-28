@@ -16,9 +16,11 @@ import {
     getArticleId,
     getArticleTimestamp,
     takeUniqueArticles,
+    hasArticleImage,
 } from "../utils/articlePresentation";
 
-const processNewsArticles = (allNewsArticles: ArticleDocument[]) => {
+const processNewsArticles = (articles: ArticleDocument[]) => {
+    const allNewsArticles = articles.filter(hasArticleImage);
     const sortByPublishedDesc = (a: ArticleDocument, b: ArticleDocument) =>
         getArticleTimestamp(b) - getArticleTimestamp(a);
 

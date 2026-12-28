@@ -1,11 +1,11 @@
 import { Globe } from "lucide-react";
 import type React from "react";
 import type { IconType } from "react-icons";
+import { FaLinkedin } from "react-icons/fa6";
 import {
     SiFacebook,
     SiGithub,
     SiInstagram,
-    SiLinkedin,
     SiX,
     SiYoutube,
 } from "react-icons/si";
@@ -22,7 +22,7 @@ interface AuthorSocialLinksProps {
 
 const SOCIAL_PLATFORMS: Record<string, { icon: IconType; label: string }> = {
     instagram: { icon: SiInstagram, label: "Instagram" },
-    linkedin: { icon: SiLinkedin, label: "LinkedIn" },
+    linkedin: { icon: FaLinkedin, label: "LinkedIn" },
     github: { icon: SiGithub, label: "GitHub" },
     x: { icon: SiX, label: "X" },
     youtube: { icon: SiYoutube, label: "YouTube" },

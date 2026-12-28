@@ -5,38 +5,18 @@ about: Something is broken or behaving unexpectedly
 labels: "type: bug"
 ---
 
-## Description
+## What happened?
 
-<!-- What went wrong? -->
+<!-- Describe the problem and where you encountered it. -->
 
 ## Steps to reproduce
 
-1. Go to ...
-2. Click on ...
-3. See error
+1.
+2.
+3.
 
-## Expected behavior
+## What did you expect to happen?
 
-<!-- What should happen -->
+## Helpful context (optional)
 
-## Actual behavior
-
-<!-- What actually happens -->
-
-## Environment
-
-- Browser & version:
-- Device:
-- Branch affected: [ ] staging [ ] main
-
-## Screenshots / logs
-
-<!-- Paste or attach -->
-
-## Severity
-
-<!-- low / medium / high / critical -->
-
-## Regression?
-
-<!-- Did this used to work? If so, when did it break? -->
+<!-- Browser/device, screenshots, error messages, or anything else that could help us diagnose it. -->

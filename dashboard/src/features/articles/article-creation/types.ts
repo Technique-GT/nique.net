@@ -46,8 +46,7 @@ export interface Author {
 }
 
 export type SerializedEditorNode = SerializedLexicalNode;
-export type SerializedEditorState =
-    LexicalSerializedEditorState<SerializedLexicalNode>;
+export type SerializedEditorState = LexicalSerializedEditorState;
 
 export interface Article {
     _id: string;

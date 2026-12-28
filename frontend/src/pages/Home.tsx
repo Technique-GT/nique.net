@@ -14,6 +14,7 @@ import { Categories } from "../types/categories";
 import {
     getArticleId,
     getArticleTimestamp,
+    hasArticleImage,
 } from "../utils/articlePresentation";
 import { toSpotifyEmbedUrl } from "../utils/spotify";
 
@@ -49,15 +50,15 @@ function Home() {
             getArticleTimestamp(b) - getArticleTimestamp(a);
 
         const stickySorted = stickyArticles
-            .filter((article) => article.isSticky)
+            .filter((article) => article.isSticky && hasArticleImage(article))
             .sort(sortByPublishedDesc);
 
         const featuredSorted = featuredArticles
-            .filter((article) => article.isFeatured)
+            .filter((article) => article.isFeatured && hasArticleImage(article))
             .sort(sortByPublishedDesc);
 
         const latestFeatured = featuredSorted[0] ?? null;
-
+      
         const usedIds = new Set(
             latestFeatured ? [getArticleId(latestFeatured)] : [],
         );
@@ -68,7 +69,7 @@ function Home() {
             for (const article of articles) {
                 const id = getArticleId(article);
 
-                if (usedIds.has(id)) continue;
+                if (usedIds.has(id) || !hasArticleImage(article)) continue;
 
                 usedIds.add(id);
                 selected.push(article);
@@ -162,7 +163,7 @@ function Home() {
                     ),
                     articleService.fetchFeaturedArticles(controller.signal),
                     articleService.fetchRecentArticles(
-                        5,
+                        20,
                         "published",
                         controller.signal,
                     ),
