@@ -1,12 +1,12 @@
 import { useNavigate } from "react-router-dom";
 import type { ArticleBlockProps } from "../types/article";
 import {
-    getArticleAuthorName,
     getArticleCategoryName,
     getArticleDescription,
     getArticleImage,
     getArticleLink,
 } from "../utils/articlePresentation";
+import AuthorByline from "./AuthorByline";
 
 interface FeaturedStoryProps extends ArticleBlockProps {
     priority?: boolean;
@@ -17,7 +17,6 @@ function FeaturedStory({ article, priority = false }: FeaturedStoryProps) {
     const link = getArticleLink(article);
     const image = getArticleImage(article);
     const category = getArticleCategoryName(article);
-    const author = getArticleAuthorName(article);
     const desc = getArticleDescription(article);
     return (
         <div className="flex flex-col flex-1 min-h-0">
@@ -43,7 +42,7 @@ function FeaturedStory({ article, priority = false }: FeaturedStoryProps) {
                     }}
                 />
 
-                <div className="relative z-10 pointer-events-none">
+                <div className="relative z-10 w-full min-w-0 pointer-events-none">
                     <h4 className="text-[#1A1E47] font-bold text-xl mb-1">
                         Featured Story
                     </h4>
@@ -51,8 +50,7 @@ function FeaturedStory({ article, priority = false }: FeaturedStoryProps) {
                         {article.title}
                     </h3>
                     <h6 className="text-[#1A1E47] text-sm">
-                        <span className="uppercase">{category}</span> &#8226;{" "}
-                        {author}
+                        <AuthorByline article={article} category={category} />
                     </h6>
                 </div>
             </div>
