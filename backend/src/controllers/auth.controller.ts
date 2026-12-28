@@ -46,7 +46,7 @@ const AUTH_COOKIE_OPTIONS = {
     httpOnly: true,
     secure: true,
     sameSite: IS_PROD ? "none" : "lax",
-    maxAge: 60 * 1000, // 1 minute
+    maxAge: 10 * 60 * 1000, // 10 minute
 } as CookieOptions;
 
 /** Cookie used to verify that the OAuth callback belongs to the login flow that was started. */
