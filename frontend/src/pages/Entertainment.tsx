@@ -13,12 +13,14 @@ import { Categories } from "../types/categories";
 import {
     getArticleId,
     getArticleTimestamp,
+    hasArticleImage,
 } from "../utils/articlePresentation";
 import { toSpotifyEmbedUrl } from "../utils/spotify";
 
 // Helper to process raw articles into page sections
 
-const processEntertainmentArticles = (allEntertainment: ArticleDocument[]) => {
+const processEntertainmentArticles = (articles: ArticleDocument[]) => {
+    const allEntertainment = articles.filter(hasArticleImage);
     const sortByPublishedDesc = (a: ArticleDocument, b: ArticleDocument) =>
         getArticleTimestamp(b) - getArticleTimestamp(a);
 
