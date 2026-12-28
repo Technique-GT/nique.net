@@ -55,7 +55,7 @@ export function getEnv(processEnv: NodeJS.ProcessEnv) {
         MEDIA_URL: true,
     } as const;
 
-    let schema: z.ZodObject<z.ZodRawShape> = z.object({
+    const schema = z.object({
         CLOUDFLARE_PURGE_ENABLED: z
             .enum(["true", "false"])
             .transform((value) => value === "true"),
@@ -90,13 +90,10 @@ export function getEnv(processEnv: NodeJS.ProcessEnv) {
     });
 
     if (processEnv.NODE_ENV === "staging") {
-        schema = schema.partial(stagingNotRequired);
+        return schema.partial(stagingNotRequired).parse(envToParse);
+    } else if (processEnv.NODE_ENV === "development") {
+        return schema.partial(devNotRequired).parse(envToParse);
+    } else {
+        return schema.parse(envToParse);
     }
-    if (processEnv.NODE_ENV === "development") {
-        schema = schema.partial(devNotRequired);
-    }
-
-    const parsed = schema.parse(envToParse);
-
-    return parsed;
 }
