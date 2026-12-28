@@ -1,17 +1,15 @@
 import {
+    type CellData,
     type ColumnDef,
     type ColumnFiltersState,
+    type ColumnVisibilityState,
     flexRender,
-    getCoreRowModel,
-    getFacetedRowModel,
-    getFacetedUniqueValues,
-    getFilteredRowModel,
-    getSortedRowModel,
     type PaginationState,
     type RowData,
+    type RowSelectionState,
     type SortingState,
-    useReactTable,
-    type VisibilityState,
+    type TableFeatures,
+    useTable,
 } from "@tanstack/react-table";
 import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
@@ -26,15 +24,23 @@ import {
 import type { User } from "../data/schema";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
+import {
+    type UsersTableFeatures,
+    usersTableFeatures,
+} from "./users-table-features";
 
 declare module "@tanstack/react-table" {
-    interface ColumnMeta<TData extends RowData, TValue> {
+    interface ColumnMeta<
+        TFeatures extends TableFeatures,
+        TData extends RowData,
+        TValue extends CellData = CellData,
+    > {
         className: string;
     }
 }
 
 interface DataTableProps {
-    columns: ColumnDef<User>[];
+    columns: ColumnDef<UsersTableFeatures, User>[];
     data: User[];
     columnFilters: ColumnFiltersState;
     setColumnFilters: Dispatch<SetStateAction<ColumnFiltersState>>;
@@ -56,11 +62,11 @@ export function UsersTable({
     setSorting,
     pageCount,
 }: DataTableProps) {
-    const [rowSelection, setRowSelection] = useState({});
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
-        {},
-    );
-    const table = useReactTable({
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+    const [columnVisibility, setColumnVisibility] =
+        useState<ColumnVisibilityState>({});
+    const table = useTable({
+        features: usersTableFeatures,
         data,
         columns,
         pageCount,
@@ -86,11 +92,6 @@ export function UsersTable({
         },
         onColumnVisibilityChange: setColumnVisibility,
         onPaginationChange: setPagination,
-        getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getFacetedRowModel: getFacetedRowModel(),
-        getFacetedUniqueValues: getFacetedUniqueValues(),
     });
 
     return (

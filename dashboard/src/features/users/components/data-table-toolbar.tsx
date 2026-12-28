@@ -1,5 +1,5 @@
 import { Cross2Icon } from "@radix-ui/react-icons";
-import type { Table } from "@tanstack/react-table";
+import type { ReactTable, RowData } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -9,15 +9,16 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import type { UsersTableFeatures } from "./users-table-features";
 
-interface DataTableToolbarProps<TData> {
-    table: Table<TData>;
+interface DataTableToolbarProps<TData extends RowData> {
+    table: ReactTable<UsersTableFeatures, TData>;
 }
 
-export function DataTableToolbar<TData>({
+export function DataTableToolbar<TData extends RowData>({
     table,
 }: DataTableToolbarProps<TData>) {
-    const isFiltered = table.getState().columnFilters.length > 0;
+    const isFiltered = table.state.columnFilters.length > 0;
     const adminColumn = table.getColumn("isAdmin");
 
     return (

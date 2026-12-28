@@ -14,9 +14,10 @@ import { canManageStaff } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/authStore";
 import { useUsers } from "../context/users-context";
 import type { User } from "../data/schema";
+import type { UsersTableFeatures } from "./users-table-features";
 
 interface DataTableRowActionsProps {
-    row: Row<User>;
+    row: Row<UsersTableFeatures, User>;
 }
 
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {

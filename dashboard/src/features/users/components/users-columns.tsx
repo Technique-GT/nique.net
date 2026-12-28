@@ -6,8 +6,9 @@ import { cn } from "@/lib/utils";
 import type { User } from "../data/schema";
 import { DataTableColumnHeader } from "./data-table-column-header";
 import { DataTableRowActions } from "./data-table-row-actions";
+import type { UsersTableFeatures } from "./users-table-features";
 
-export const columns: ColumnDef<User>[] = [
+export const columns: ColumnDef<UsersTableFeatures, User>[] = [
     {
         id: "select",
         header: ({ table }) => (
