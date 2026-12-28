@@ -143,11 +143,19 @@ export function useUsers(params?: {
 // Comments Hooks (NOT persisted - fast-changing)
 // ============================================================================
 
+/**
+ * Retrieves paginated comments using the provided
+ * search and filtering options.
+ *
+ * @param query - Comment pagination and filtering options.
+ * @returns The comments query and its loading state.
+ */
 export function useComments(query?: CommentsQuery) {
     return useQuery({
         queryKey: queryKeys.comments(query),
         queryFn: () => getComments(query),
-        staleTime: 15 * 1000, // 15 seconds
+        staleTime: 15 * 1000,
+        placeholderData: (previousData) => previousData,
         // No meta.persist
     });
 }

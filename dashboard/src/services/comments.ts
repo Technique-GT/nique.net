@@ -19,6 +19,9 @@ export type Comment = {
     updatedAt: string;
 };
 
+/**
+ * Supported query parameters for retrieving comments.
+ */
 export type CommentsQuery = {
     page?: number;
     limit?: number;
@@ -37,6 +40,12 @@ export async function getCommentStats(): Promise<CommentStats> {
     return res as unknown as CommentStats;
 }
 
+/**
+ * Requests a paginated list of comments from the backend.
+ *
+ * @param query - Pagination, search, and filtering options.
+ * @returns Matching comments and pagination metadata.
+ */
 export async function getComments(
     query: CommentsQuery = {},
 ): Promise<PaginatedResponse<Comment>> {

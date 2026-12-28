@@ -22,6 +22,13 @@ const getDeviceId = (req: Request): string | null => {
     return null;
 };
 
+/**
+ * Creates a comment or reply for an article that allows comments.
+ * New comments require approval before appearing publicly.
+ *
+ * @param req - Request containing the comment and article details.
+ * @param res - Response containing the submitted comment or an error.
+ */
 export const createComment = async (
     req: Request,
     res: Response,
@@ -279,6 +286,14 @@ export const getCommentById = async (
     }
 };
 
+/**
+ * Retrieves paginated comments for moderation, with optional
+ * filtering by approval status and article.
+ * Supports searching by content, username, and article title.
+ *
+ * @param req - Request containing pagination and search options.
+ * @param res - Response containing comments and pagination metadata.
+ */
 export const getAllComments = async (
     req: Request,
     res: Response,
@@ -422,6 +437,12 @@ export const updateComment = async (
     }
 };
 
+/**
+ * Deletes a comment, all nested replies, and their associated reactions.
+ *
+ * @param req - Request containing the comment ID.
+ * @param res - Response indicating whether deletion succeeded.
+ */
 export const deleteComment = async (
     req: Request,
     res: Response,
@@ -592,6 +613,13 @@ export const dislikeComment = async (
     }
 };
 
+/**
+ * Adds, changes, or removes a device's reaction to an existing
+ * comment and updates the corresponding reaction counts.
+ *
+ * @param req - Request containing the comment ID, device ID, and reaction.
+ * @param res - Response containing the updated comment and reaction.
+ */
 export const setCommentReaction = async (
     req: Request,
     res: Response,

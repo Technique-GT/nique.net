@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
     Select,
     SelectContent,
@@ -42,11 +43,18 @@ type CommentArticleRef = {
     articleId?: string | { title?: string } | null;
 };
 
+/**
+ * Displays comment statistics and a paginated moderation table
+ * with search, filtering, approval, and deletion controls.
+ *
+ * @returns The comment management page.
+ */
 export default function CommentsManagement() {
     const [searchTerm, setSearchTerm] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(50);
     const [expandedComments, setExpandedComments] = useState<Set<string>>(
         new Set(),
     );
@@ -64,10 +72,11 @@ export default function CommentsManagement() {
     const {
         data: commentsData,
         isLoading,
+        isPlaceholderData,
         refetch,
     } = useComments({
         page,
-        limit: 50,
+        limit: pageSize,
         search: debouncedSearch || undefined,
         ...(statusFilter === "approved" ? { approved: true } : {}),
         ...(statusFilter === "pending" ? { approved: false } : {}),
@@ -80,6 +89,34 @@ export default function CommentsManagement() {
     const totalPages = commentsData?.pagination?.pages ?? 0;
     const totalComments = commentsData?.pagination?.total ?? 0;
 
+    // Return to the last available page when comments are removed.
+    useEffect(() => {
+        if (!isPlaceholderData && commentsData?.pagination) {
+            const lastPage = Math.max(1, totalPages);
+
+            if (page > lastPage) {
+                setPage(lastPage);
+            }
+        }
+    }, [page, totalPages, isPlaceholderData, commentsData?.pagination]);
+
+    /**
+     * Updates the number of comments displayed per page
+     * and resets pagination to the first page.
+     *
+     * @param size - Number of comments per page.
+     */
+    const handlePageSizeChange = (size: number) => {
+        setPageSize(size);
+        setPage(1);
+    };
+
+    /**
+     * Updates the approval status of a comment.
+     *
+     * @param id - ID of the comment to update.
+     * @param approved - Whether the comment should be approved.
+     */
     const handleApprove = async (id: string, approved: boolean) => {
         try {
             await updateCommentStatusMutation.mutateAsync({ id, approved });
@@ -89,6 +126,11 @@ export default function CommentsManagement() {
         }
     };
 
+    /**
+     * Confirms and deletes a comment and its nested replies.
+     *
+     * @param id - ID of the comment to delete.
+     */
     const handleDelete = async (id: string) => {
         if (
             !confirm(
@@ -105,6 +147,12 @@ export default function CommentsManagement() {
         }
     };
 
+    /**
+     * Retrieves the title of the article associated with a comment.
+     *
+     * @param comment - Comment containing an article reference.
+     * @returns The article title or a fallback if unavailable.
+     */
     const getArticleTitle = (comment: CommentArticleRef) => {
         if (comment.articleId && typeof comment.articleId === "object") {
             return typeof comment.articleId.title === "string"
@@ -114,6 +162,11 @@ export default function CommentsManagement() {
         return "Unknown article";
     };
 
+    /**
+     * Expands or collapses a comment row.
+     *
+     * @param id - ID of the comment to toggle.
+     */
     const toggleExpandedComment = (id: string) => {
         setExpandedComments((prev) => {
             const next = new Set(prev);
@@ -126,6 +179,12 @@ export default function CommentsManagement() {
         });
     };
 
+    /**
+     * Formats a comment's timestamp for display in the moderation table.
+     *
+     * @param dateString - Comment timestamp.
+     * @returns The formatted date.
+     */
     const formatDate = (dateString: string) => {
         return new Date(dateString).toLocaleDateString("en-US", {
             year: "numeric",
@@ -382,6 +441,7 @@ export default function CommentsManagement() {
                                                                 }
                                                                 className="text-destructive"
                                                                 disabled={
+                                                                    isPlaceholderData ||
                                                                     deleteCommentMutation.isPending
                                                                 }
                                                             >
@@ -408,39 +468,15 @@ export default function CommentsManagement() {
                                 </TableBody>
                             </Table>
                         </div>
-                        {totalPages > 1 && (
-                            <div className="flex items-center justify-between gap-4">
-                                <p className="text-sm text-muted-foreground">
-                                    {totalComments} comments · Page {page} of{" "}
-                                    {totalPages}
-                                </p>
-
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={page <= 1 || isLoading}
-                                        onClick={() =>
-                                            setPage((prev) => prev - 1)
-                                        }
-                                    >
-                                        Previous
-                                    </Button>
-
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={
-                                            page >= totalPages || isLoading
-                                        }
-                                        onClick={() =>
-                                            setPage((prev) => prev + 1)
-                                        }
-                                    >
-                                        Next
-                                    </Button>
-                                </div>
-                            </div>
+                        {commentsData?.pagination && (
+                            <PaginationControls
+                                currentPage={page}
+                                totalPages={Math.max(1, totalPages)}
+                                pageSize={pageSize}
+                                totalRows={totalComments}
+                                onPageChange={setPage}
+                                onPageSizeChange={handlePageSizeChange}
+                            />
                         )}
                     </div>
                 </CardContent>
