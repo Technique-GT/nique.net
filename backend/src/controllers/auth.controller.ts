@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import type { Request, Response } from "express";
+import type { CookieOptions, Request, Response } from "express";
+
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { env } from "#env";
@@ -11,129 +12,55 @@ import RevokedToken from "../models/RevokedToken";
 import User from "../models/User";
 import { hashToken, safeErrorResponse } from "../utils/security";
 
-// Type definitions for Google profile and authenticated user shape
+const IS_PROD = env.NODE_ENV === "production";
+
+/** Backend endpoint registered with Google to receive OAuth callbacks. */
+const GOOGLE_REDIRECT_URI = `${env.API_URL}/auth/google/callback` as string;
+
+/** Optional profile fields returned by Google's OpenID Connect UserInfo endpoint. */
 type GoogleProfile = {
     sub?: string;
     email?: string;
     email_verified?: boolean;
 };
 
+/** Minimal user shape this controller relies on for authentication and token claims. */
 type AuthUserShape = {
     _id: string;
     name: string;
     isAdmin: boolean;
     email?: string;
     googleSub?: string;
-    socialLinks: unknown[];
 };
 
-// Environment variables
-const isProd = env.NODE_ENV === "production";
-
-// Cookie and authentication related constants
-const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
-const OAUTH_STATE_COOKIE = "oauth_state";
-const OAUTH_REDIRECT_COOKIE = "oauth_redirect";
-
-const GOOGLE_REDIRECT_URI = `${env.API_URL}/auth/google/callback` as string;
-
-const cookieOptions = {
+/** Session cookie options. */
+const SESSION_COOKIE_OPTIONS = {
     httpOnly: true,
     secure: true,
-    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
-    maxAge: COOKIE_MAX_AGE,
-};
+    sameSite: IS_PROD ? "none" : "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+} as CookieOptions;
 
-// Auth user model cast to include AuthUserShape
+/** Auth cookie options. */
+const AUTH_COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: true,
+    sameSite: IS_PROD ? "none" : "lax",
+    maxAge: 60 * 1000, // 1 minute
+} as CookieOptions;
+
+/** Cookie used to verify that the OAuth callback belongs to the login flow that was started. */
+const AUTH_COOKIE_NAME = "oauth_state";
+
+/**
+ * Type-only view of the User model used by this controller.
+ */
 const AuthUser = User as unknown as mongoose.Model<AuthUserShape>;
 
-const generateToken = (user: {
-    _id: string;
-    name: string;
-    isAdmin: boolean;
-}) => {
-    return jwt.sign(
-        { id: user._id, name: user.name, isAdmin: user.isAdmin },
-        env.JWT_SIGNING_SECRET,
-        {
-            expiresIn: "7d",
-        },
-    );
-};
-
-export const logout = async (req: Request, res: Response): Promise<void> => {
-    const token = getTokenFromRequest(req);
-
-    res.clearCookie(env.JWT_COOKIE_NAME, cookieOptions);
-
-    if (!token) {
-        res.json({ success: true, message: "Logged out successfully" });
-        return;
-    }
-
-    try {
-        const decoded = jwt.decode(token) as {
-            exp?: number;
-            id?: string;
-        } | null;
-        const expiresAt = decoded?.exp ? new Date(decoded.exp * 1000) : null;
-
-        if (!expiresAt) {
-            res.json({ success: true, message: "Logged out successfully" });
-            return;
-        }
-
-        const tokenHash = hashToken(token);
-        await RevokedToken.updateOne(
-            { tokenHash },
-            {
-                $setOnInsert: {
-                    tokenHash,
-                    userId: decoded?.id
-                        ? new mongoose.Types.ObjectId(decoded.id)
-                        : undefined,
-                    expiresAt,
-                },
-            },
-            { upsert: true },
-        );
-
-        res.json({ success: true, message: "Logged out successfully" });
-    } catch (error) {
-        res.status(500).json(safeErrorResponse("Logout failed", error));
-    }
-};
-
-export const getCurrentUser = async (
-    req: AuthRequest,
-    res: Response,
-): Promise<void> => {
-    try {
-        const userId =
-            typeof req.user === "object" && req.user !== null
-                ? req.user.id
-                : undefined;
-
-        if (!userId) {
-            res.status(401).json({
-                success: false,
-                message: "Not authenticated",
-            });
-            return;
-        }
-
-        const user = await AuthUser.findById(userId).select("-password");
-        if (!user) {
-            res.status(401).json({ success: false, message: "User not found" });
-            return;
-        }
-
-        res.json({ success: true, data: user });
-    } catch (error: any) {
-        res.status(500).json(safeErrorResponse("Error fetching user", error));
-    }
-};
-
+/**
+ * Builds Google's authorization URL and a random state value for the callback check.
+ * @returns The authorization URL and state value that must be stored for callback validation.
+ */
 const buildGoogleAuthUrl = () => {
     const params = new URLSearchParams({
         client_id: env.GOOGLE_CLIENT_ID as string,
@@ -153,6 +80,31 @@ const buildGoogleAuthUrl = () => {
     };
 };
 
+/**
+ * Signs the user claims used by the application's authentication middleware.
+ * @param user - User attributes to include in the token.
+ * @returns A signed JWT that expires after seven days.
+ */
+const generateToken = (user: {
+    _id: string;
+    name: string;
+    isAdmin: boolean;
+}) => {
+    return jwt.sign(
+        { id: user._id, name: user.name, isAdmin: user.isAdmin },
+        env.JWT_SIGNING_SECRET,
+        {
+            expiresIn: "7d",
+        },
+    );
+};
+
+/**
+ * Exchanges Google's authorization code for its token response.
+ * @param code - Authorization code received by the callback.
+ * @returns The parsed JSON response from Google's token endpoint.
+ * @throws When Google's token endpoint responds with a non-success status.
+ */
 const exchangeCodeForTokens = async (code: string) => {
     const body = new URLSearchParams({
         code,
@@ -176,6 +128,12 @@ const exchangeCodeForTokens = async (code: string) => {
     return response.json();
 };
 
+/**
+ * Retrieves the Google profile associated with an access token.
+ * @param accessToken - Access token returned by Google's token endpoint.
+ * @returns The parsed JSON response from Google's UserInfo endpoint.
+ * @throws When Google's UserInfo endpoint responds with a non-success status.
+ */
 const fetchGoogleProfile = async (accessToken: string) => {
     const response = await fetch(
         "https://openidconnect.googleapis.com/v1/userinfo",
@@ -192,13 +150,15 @@ const fetchGoogleProfile = async (accessToken: string) => {
     return response.json();
 };
 
+/**
+ * Starts Google sign-in, or uses the configured development account in development mode.
+ * Sets the relevant cookie and redirects the browser to Google or the dashboard.
+ */
 export const googleAuth = async (
-    req: Request,
+    _req: Request,
     res: Response,
 ): Promise<void> => {
     try {
-        const redirect = env.DASHBOARD_URL;
-
         if (env.NODE_ENV === "development") {
             const user = await AuthUser.findOne({
                 name: "Technique WebDev",
@@ -211,52 +171,51 @@ export const googleAuth = async (
                 return;
             }
 
-            res.cookie("jwt", generateToken(user), cookieOptions);
-            res.redirect(redirect);
+            res.cookie(
+                env.JWT_COOKIE_NAME,
+                generateToken(user),
+                SESSION_COOKIE_OPTIONS,
+            );
+            res.redirect(env.DASHBOARD_URL);
             return;
         }
 
         const { url, state } = buildGoogleAuthUrl();
 
-        res.cookie(OAUTH_STATE_COOKIE, state, cookieOptions);
-        if (redirect) {
-            res.cookie(OAUTH_REDIRECT_COOKIE, redirect, cookieOptions);
-        }
-
+        res.cookie(AUTH_COOKIE_NAME, state, AUTH_COOKIE_OPTIONS);
         res.redirect(url);
     } catch (error) {
         res.status(500).json(safeErrorResponse("Authentication failed", error));
     }
 };
 
+/**
+ * Validates Google's OAuth callback, authorizes the matching user, and establishes a session.
+ * On success it sets the JWT cookie and redirects to the dashboard; OAuth errors are redirected
+ * there with an error query parameter.
+ * @param req - OAuth callback request containing the provider response and state cookie.
+ * @param res - Response used to set cookies, redirect, or report a callback failure.
+ */
 export const googleAuthCallback = async (
     req: Request,
     res: Response,
 ): Promise<void> => {
     try {
-        const code = typeof req.query.code === "string" ? req.query.code : "";
-        const state =
-            typeof req.query.state === "string" ? req.query.state : "";
-        const error =
-            typeof req.query.error === "string" ? req.query.error : "";
-        const storedState = req.cookies?.[OAUTH_STATE_COOKIE] as
-            | string
-            | undefined;
-        const redirect = req.cookies?.[OAUTH_REDIRECT_COOKIE] as
+        const code = req.query.code as string;
+        const state = req.query.state as string;
+        const storedState = req.cookies?.[AUTH_COOKIE_NAME] as
             | string
             | undefined;
 
-        res.clearCookie(OAUTH_STATE_COOKIE, cookieOptions);
-        res.clearCookie(OAUTH_REDIRECT_COOKIE, cookieOptions);
+        res.clearCookie(AUTH_COOKIE_NAME, AUTH_COOKIE_OPTIONS);
 
-        const appRedirect = redirect || env.PUBLIC_URL || "/";
-        if (error) {
-            // User likely canceled the login or access was denied.
-            // Redirect back to the frontend with the error.
+        const appRedirect = `${env.DASHBOARD_URL}/dash`;
+
+        if (req.query.error) {
+            // Return to the dashboard with the provider's error for display.
             const separator = appRedirect.includes("?") ? "&" : "?";
-            // Append error param so frontend can show a toast/alert
             res.redirect(
-                `${appRedirect}${separator}error=${encodeURIComponent(error)}`,
+                `${appRedirect}${separator}error=${encodeURIComponent(req.query.error as string)}`,
             );
             return;
         }
@@ -307,12 +266,95 @@ export const googleAuthCallback = async (
         }
 
         const token = generateToken(user);
-        res.cookie(env.JWT_COOKIE_NAME, token, cookieOptions);
-
+        res.cookie(env.JWT_COOKIE_NAME, token, SESSION_COOKIE_OPTIONS);
         res.redirect(appRedirect);
     } catch (error) {
         res.status(500).json(
             safeErrorResponse("Authentication callback failed", error),
         );
+    }
+};
+
+/**
+ * Clears the session cookie and records a presented token as revoked until its expiration.
+ * @param req - Request containing the session token, if present.
+ * @param res - Response used to clear the cookie and report the logout result.
+ */
+export const logout = async (req: Request, res: Response): Promise<void> => {
+    const token = getTokenFromRequest(req);
+
+    res.clearCookie(env.JWT_COOKIE_NAME, SESSION_COOKIE_OPTIONS);
+
+    if (!token) {
+        res.json({ success: true, message: "Logged out successfully" });
+        return;
+    }
+
+    try {
+        const decoded = jwt.decode(token) as {
+            exp?: number;
+            id?: string;
+        } | null;
+        const expiresAt = decoded?.exp ? new Date(decoded.exp * 1000) : null;
+
+        if (!expiresAt) {
+            res.json({ success: true, message: "Logged out successfully" });
+            return;
+        }
+
+        const tokenHash = hashToken(token);
+        await RevokedToken.updateOne(
+            { tokenHash },
+            {
+                $setOnInsert: {
+                    tokenHash,
+                    userId: decoded?.id
+                        ? new mongoose.Types.ObjectId(decoded.id)
+                        : undefined,
+                    expiresAt,
+                },
+            },
+            { upsert: true },
+        );
+
+        res.json({ success: true, message: "Logged out successfully" });
+    } catch (error) {
+        res.status(500).json(safeErrorResponse("Logout failed", error));
+    }
+};
+
+/**
+ * Returns the authenticated user's record.
+ * Responds with 401 when the request has no user ID or the user record no longer exists.
+ * @param req - Authenticated request populated by the auth middleware.
+ * @param res - Response used to return the user record or an error.
+ */
+export const getCurrentUser = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const userId =
+            typeof req.user === "object" && req.user !== null
+                ? req.user.id
+                : undefined;
+
+        if (!userId) {
+            res.status(401).json({
+                success: false,
+                message: "Not authenticated",
+            });
+            return;
+        }
+
+        const user = await AuthUser.findById(userId);
+        if (!user) {
+            res.status(401).json({ success: false, message: "User not found" });
+            return;
+        }
+
+        res.json({ success: true, data: user });
+    } catch (error) {
+        res.status(500).json(safeErrorResponse("Error fetching user", error));
     }
 };

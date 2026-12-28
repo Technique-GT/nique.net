@@ -35,55 +35,6 @@ describe("Health Endpoint", () => {
     });
 });
 
-describe("Google Auth Development Login", () => {
-    it("logs in as Technique WebDev when NODE_ENV is development", async () => {
-        const existingUser = await User.findOne({ name: "Technique WebDev" });
-        const user =
-            existingUser ??
-            (await User.create({
-                name: "Technique WebDev",
-                isAdmin: false,
-            }));
-
-        const previousNodeEnv = env.NODE_ENV;
-        env.NODE_ENV = "development";
-        try {
-            const response = await request(app)
-                .get("/api/auth/google")
-                .query({ redirect: "http://localhost:5174/dash" });
-
-            expect(response.status).toBe(302);
-            expect(response.headers.location).toBe(
-                "http://localhost:5174/dash",
-            );
-
-            const setCookieHeader = response.headers["set-cookie"];
-            const jwtCookie = Array.isArray(setCookieHeader)
-                ? setCookieHeader.find((cookie) => cookie.startsWith("jwt="))
-                : undefined;
-            expect(jwtCookie).toBeDefined();
-
-            const token = jwtCookie?.split(";")[0]?.slice("jwt=".length);
-            expect(token).toBeTruthy();
-            if (!token) {
-                throw new Error("Development login did not set a JWT cookie");
-            }
-
-            const currentUserResponse = await request(app)
-                .get("/api/auth/me")
-                .set("Authorization", `Bearer ${token}`);
-
-            expect(currentUserResponse.status).toBe(200);
-            expect(currentUserResponse.body.data.name).toBe("Technique WebDev");
-        } finally {
-            env.NODE_ENV = previousNodeEnv;
-            if (!existingUser) {
-                await User.deleteOne({ _id: user._id });
-            }
-        }
-    });
-});
-
 describe("CORS", () => {
     it("allows the dashboard CSRF header on mutation preflights", async () => {
         const res = await request(app)

@@ -107,16 +107,16 @@ function convertBooleanEnv(env: Record<MockEnvKey, string | undefined>) {
     };
 }
 
-describe("Basic Environment Variables", () => {
+describe("basicEnvironmentVariables", () => {
     test.prop([createMockEnv()])(
-        "Completed input returns same output",
+        "completed input returns same output",
         (mockEnv) => {
             expect(getEnv(mockEnv)).toEqual(convertBooleanEnv(mockEnv));
         },
     );
 
     test.prop([createMockEnv({ NODE_ENV: undefined })])(
-        "Empty NODE_ENV returns default local development values",
+        "empty NODE_ENV returns default local development values",
         (mockEnv) => {
             expect(getEnv(mockEnv)).toEqual(
                 convertBooleanEnv(localDevelopmentEnv),
@@ -130,7 +130,7 @@ describe("Basic Environment Variables", () => {
                 .string({ minLength: 1 })
                 .filter((value) => !nodeEnvOptions.has(value)),
         }),
-    ])("Invalid NODE_ENV throws error", (mockEnv) => {
+    ])("invalid NODE_ENV throws error", (mockEnv) => {
         expect(() => getEnv(mockEnv)).toThrow();
     });
 
@@ -140,7 +140,7 @@ describe("Basic Environment Variables", () => {
                 .string()
                 .filter((string) => !["true", "false"].includes(string)),
         }),
-    ])("Invalid CLOUDFLARE_PURGE_ENABLED throws error", (mockEnv) => {
+    ])("invalid CLOUDFLARE_PURGE_ENABLED throws error", (mockEnv) => {
         expect(() => getEnv(mockEnv)).toThrow();
     });
 
@@ -150,14 +150,14 @@ describe("Basic Environment Variables", () => {
                 .string()
                 .filter((string) => !["true", "false"].includes(string)),
         }),
-    ])("Invalid ALLOW_SEARCH_ENGINE_INDEXING throws error", (mockEnv) => {
+    ])("invalid ALLOW_SEARCH_ENGINE_INDEXING throws error", (mockEnv) => {
         expect(() => getEnv(mockEnv)).toThrow();
     });
 
     test.prop([
         createMockEnv({ NODE_ENV: "production" }),
         fc.constantFrom(...prodRequired),
-    ])("Production throws when a required key is missing", (mockEnv, key) => {
+    ])("production throws when a required key is missing", (mockEnv, key) => {
         expect(() => getEnv(omit(mockEnv, key))).toThrow();
     });
 
@@ -166,14 +166,14 @@ describe("Basic Environment Variables", () => {
             NODE_ENV: fc.constantFrom("local-staging", "staging"),
         }),
         fc.constantFrom(...stagingRequired),
-    ])("Staging throws when a required key is missing", (mockEnv, key) => {
+    ])("staging throws when a required key is missing", (mockEnv, key) => {
         expect(() => getEnv(omit(mockEnv, key))).toThrow();
     });
 
     test.prop([
         createMockEnv({ NODE_ENV: "development" }),
         fc.constantFrom(...localRequired),
-    ])("Development throws when a required key is missing", (mockEnv, key) => {
+    ])("development throws when a required key is missing", (mockEnv, key) => {
         expect(() => getEnv(omit(mockEnv, key))).toThrow();
     });
 });

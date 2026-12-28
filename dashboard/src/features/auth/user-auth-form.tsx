@@ -9,7 +9,7 @@ export function UserAuthForm({ className }: UserAuthFormProps) {
         <div className={`${className}`}>
             <Button asChild className="w-full">
                 <a
-                    href={`${env.VITE_API_URL}/auth/google?redirect=${encodeURIComponent(`${window.location.origin}/dash`)}`}
+                    href={`${env.VITE_API_URL}/auth/google`}
                     className="inline-flex w-full items-center justify-center gap-2"
                 >
                     <img
