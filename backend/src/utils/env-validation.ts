@@ -17,7 +17,7 @@ export const localDevelopmentEnv = {
     CLOUDFLARE_API_TOKEN: "",
     CLOUDFLARE_ZONE_ID: "",
     ALLOW_SEARCH_ENGINE_INDEXING: "false",
-    API_URL: "http://localhost:5050/api/",
+    API_URL: "http://localhost:5050/api",
     DASHBOARD_URL: "http://localhost:5174",
     JWT_COOKIE_NAME: "nique_local_jwt",
     JWT_SIGNING_SECRET: "local-only-jwt-secret",

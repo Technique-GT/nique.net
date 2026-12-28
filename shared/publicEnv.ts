@@ -5,7 +5,7 @@ export const localDevelopmentEnv = {
     VITE_APP_ENV: "development",
     VITE_PUBLIC_URL: "http://localhost:5173",
     VITE_DASHBOARD_URL: "http://localhost:5174",
-    VITE_API_URL: "http://localhost:5050/api/",
+    VITE_API_URL: "http://localhost:5050/api",
 };
 
 /**
