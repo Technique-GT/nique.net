@@ -20,7 +20,14 @@ services:
         volumes:
             - mongodb-data:/data/db
         healthcheck:
-            test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+            test:
+                [
+                    "CMD",
+                    "mongosh",
+                    "--quiet",
+                    "--eval",
+                    "db.adminCommand('ping').ok",
+                ]
             interval: 5s
             timeout: 5s
             retries: 12
@@ -37,11 +44,11 @@ services:
             - /bin/bash
             - -c
             - |
-              if mongosh --quiet --host mongodb --eval 'quit(db.getSiblingDB("nique_dev").getCollectionNames().length > 0 ? 0 : 1)'; then
-                  echo "nique_dev already contains collections; skipping seed."
-              else
-                  printf 'Y\n' | bash localDatabase/seed.sh
-              fi
+                if mongosh --quiet --host mongodb --eval 'quit(db.getSiblingDB("nique_dev").getCollectionNames().length > 0 ? 0 : 1)'; then
+                    echo "nique_dev already contains collections; skipping seed."
+                else
+                    printf 'Y\n' | bash localDatabase/seed.sh
+                fi
 
 volumes:
     mongodb-data:
