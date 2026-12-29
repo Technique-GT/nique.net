@@ -66,7 +66,7 @@ function RouteSeo() {
                 "Georgia Tech and Atlanta sports coverage from Technique.",
         },
         "/comics": {
-            title: "Comics & Puzzles",
+            title: "Comics",
             description:
                 "Comics and illustrations from Georgia Tech's student newspaper.",
         },

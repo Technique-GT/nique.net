@@ -59,7 +59,7 @@ export default function Comic() {
     if (isLoading) {
         return (
             <>
-                <Seo title="Comics & Puzzles" />
+                <Seo title="Comics" />
                 <Navbar />
                 <div className="flex justify-center items-center min-h-screen">
                     <Spinner />
@@ -79,7 +79,7 @@ export default function Comic() {
                         to="/comics"
                         className="inline-block mt-4 text-nique-blue hover:underline"
                     >
-                        Back to Comics &amp; Puzzles
+                        Back to Comics
                     </Link>
                 </div>
             </>
@@ -136,7 +136,7 @@ export default function Comic() {
                             {publishedDate && <span> • {publishedDate}</span>}
                         </span>
 
-                        <span>Comics &amp; Puzzles</span>
+                        <span>Comics</span>
                     </h4>
 
                     <hr className="opacity-50" />

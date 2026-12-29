@@ -103,7 +103,7 @@ export default function Comics() {
 
             <main className="max-w-[95%] md:max-w-[80%] m-auto p-5 min-h-screen">
                 <h4 className="font-bold mb-2 text-2xl text-nique-blue">
-                    Comics &amp; Puzzles
+                    Comics
                 </h4>
 
                 <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 mt-5">
