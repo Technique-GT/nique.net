@@ -5,9 +5,6 @@ name: PR Checks
 
 on:
     pull_request:
-        branches:
-            - main
-            - staging
     workflow_dispatch:
 
 concurrency:
