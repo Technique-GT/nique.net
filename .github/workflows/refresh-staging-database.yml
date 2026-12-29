@@ -18,7 +18,7 @@ concurrency:
 jobs:
     refresh:
         name: Copy production data to the staging sandbox
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/staging'
         runs-on: ubuntu-24.04
         timeout-minutes: 90
         environment: staging

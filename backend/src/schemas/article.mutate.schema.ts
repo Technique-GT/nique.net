@@ -42,7 +42,11 @@ export const createArticleBodySchema = z.object({
     isSticky: z.boolean().optional(),
 });
 
-export const updateArticleBodySchema = createArticleBodySchema.partial();
+export const updateArticleBodySchema = createArticleBodySchema
+    .partial()
+    .extend({
+        featuredMediaUrl: z.string().trim().optional(),
+    });
 
 export const updateArticleStatusBodySchema = z.object({
     status: z.enum(["draft", "published"]).optional(),
