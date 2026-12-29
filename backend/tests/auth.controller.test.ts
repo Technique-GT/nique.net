@@ -51,7 +51,7 @@ describe("googleAuthCallback", () => {
 
             expect(response.clearCookie).toHaveBeenCalledWith(
                 "oauth_state",
-                expect.objectContaining({ maxAge: 60_000 }),
+                expect.objectContaining({ maxAge: 600_000 }),
             );
             expect(response.redirect).toHaveBeenCalledWith(
                 `${env.DASHBOARD_URL}/dash?error=${encodeURIComponent(providerError)}`,
