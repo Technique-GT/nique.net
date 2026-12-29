@@ -5,6 +5,7 @@ import type { ArticleDocument } from "../types/article";
 import {
     getArticleCategoryName,
     getArticleLink,
+    takeUniqueArticles,
 } from "../utils/articlePresentation";
 
 const PAGE_SIZE = 8;
@@ -12,6 +13,7 @@ const PAGE_SIZE = 8;
 interface InfiniteScrollModuleProps {
     categoryId?: string;
     startPage?: number;
+    excludedArticleIds?: string[];
 }
 
 /**
@@ -20,6 +22,7 @@ interface InfiniteScrollModuleProps {
 function InfiniteScrollModule({
     categoryId,
     startPage = 1,
+    excludedArticleIds = [],
 }: InfiniteScrollModuleProps) {
     const navigate = useNavigate();
 
@@ -146,8 +149,13 @@ function InfiniteScrollModule({
         );
     };
 
+    const visibleArticles = takeUniqueArticles(
+        articles,
+        new Set(excludedArticleIds),
+    );
+
     // Don't render anything if no articles and not loading
-    if (articles.length === 0 && !hasMore && !isLoading) {
+    if (visibleArticles.length === 0 && !hasMore && !isLoading && !error) {
         return null;
     }
 
@@ -155,7 +163,7 @@ function InfiniteScrollModule({
         <div className="space-y-6">
             <hr className="my-4" />
             <div className="grid gap-4 md:grid-cols-2">
-                {articles.map(renderArticle)}
+                {visibleArticles.map(renderArticle)}
             </div>
 
             {error && (
@@ -180,7 +188,7 @@ function InfiniteScrollModule({
                     <span className="text-sm text-slate-400">
                         Keep scrolling for more
                     </span>
-                ) : articles.length > 0 ? (
+                ) : visibleArticles.length > 0 ? (
                     <span className="text-sm text-slate-400">
                         You've reached the end
                     </span>

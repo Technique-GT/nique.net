@@ -16,6 +16,7 @@ import {
     getArticleId,
     getArticleTimestamp,
     hasArticleImage,
+    takeUniqueArticles,
 } from "../utils/articlePresentation";
 
 const processNewsArticles = (articles: ArticleDocument[]) => {
@@ -46,10 +47,7 @@ const processNewsArticles = (articles: ArticleDocument[]) => {
     const recentSelection = [justIn, featured].filter(
         Boolean,
     ) as ArticleDocument[];
-    const recentIds = new Set(recentSelection.map(getArticleId));
-    const sideNewsArticles = orderedNews
-        .filter((article) => !recentIds.has(getArticleId(article)))
-        .slice(0, 5);
+    const usedIds = new Set(recentSelection.map(getArticleId));
 
     const filterBySubcategory = (
         articles: ArticleDocument[],
@@ -72,13 +70,22 @@ const processNewsArticles = (articles: ArticleDocument[]) => {
 
     return {
         recentNews: recentSelection,
-        sideNewsArticles,
-        theInstituteNews: filterBySubcategory(allNewsArticles, "the institute"),
-        cityStateNews: filterBySubcategory(allNewsArticles, "city & state"),
-        scienceResearchNews: filterBySubcategory(
-            allNewsArticles,
-            "science & research",
+        theInstituteNews: takeUniqueArticles(
+            filterBySubcategory(allNewsArticles, "the institute"),
+            usedIds,
+            8,
         ),
+        cityStateNews: takeUniqueArticles(
+            filterBySubcategory(allNewsArticles, "city & state"),
+            usedIds,
+            8,
+        ),
+        scienceResearchNews: takeUniqueArticles(
+            filterBySubcategory(allNewsArticles, "science & research"),
+            usedIds,
+            6,
+        ),
+        sideNewsArticles: takeUniqueArticles(orderedNews, usedIds, 5),
     };
 };
 
@@ -316,6 +323,13 @@ function News() {
 
                     <InfiniteScrollModule
                         categoryId={newsCategoryId ?? undefined}
+                        excludedArticleIds={[
+                            ...recentNews,
+                            ...theInstituteNews,
+                            ...cityStateNews,
+                            ...scienceResearchNews,
+                            ...sideNewsArticles,
+                        ].map(getArticleId)}
                     />
                 </div>
 

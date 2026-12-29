@@ -12,6 +12,7 @@ import {
     getArticleId,
     getArticleTimestamp,
     hasArticleImage,
+    takeUniqueArticles,
 } from "../utils/articlePresentation";
 
 // Helper to process raw articles into page sections
@@ -32,14 +33,13 @@ const processOpinionArticles = (articles: ArticleDocument[]) => {
     const orderedOpinion = [...stickyPosts, ...nonStickyPosts];
 
     const featured = featuredPosts[0] ?? null;
-    const orderedWithoutFeatured = featured
-        ? orderedOpinion.filter(
-              (article) => getArticleId(article) !== getArticleId(featured),
-          )
-        : orderedOpinion;
-    const recentSelection = [featured, ...orderedWithoutFeatured].filter(
-        Boolean,
-    ) as ArticleDocument[];
+    const usedIds = new Set<string>();
+
+    const recentSelection = takeUniqueArticles(
+        featured ? [featured, ...orderedOpinion] : orderedOpinion,
+        usedIds,
+        1,
+    );
 
     const filterBySubcategory = (
         articles: ArticleDocument[],
@@ -62,11 +62,20 @@ const processOpinionArticles = (articles: ArticleDocument[]) => {
 
     return {
         recentOpinionArticles: recentSelection,
-        opEdArticles: filterBySubcategory(allOpinions, "op ed"),
-        consensusArticles: filterBySubcategory(allOpinions, "consensus"),
-        lettersArticles: filterBySubcategory(
-            allOpinions,
-            "letters to the editor",
+        opEdArticles: takeUniqueArticles(
+            filterBySubcategory(allOpinions, "op ed"),
+            usedIds,
+            8,
+        ),
+        consensusArticles: takeUniqueArticles(
+            filterBySubcategory(allOpinions, "consensus"),
+            usedIds,
+            4,
+        ),
+        lettersArticles: takeUniqueArticles(
+            filterBySubcategory(allOpinions, "letters to the editor"),
+            usedIds,
+            10,
         ),
     };
 };
@@ -240,6 +249,12 @@ function Opinions() {
 
                     <InfiniteScrollModule
                         categoryId={opinionCategoryId ?? undefined}
+                        excludedArticleIds={[
+                            ...recentOpinionArticles,
+                            ...opEdArticles,
+                            ...consensusArticles,
+                            ...lettersArticles,
+                        ].map(getArticleId)}
                     />
                 </div>
 

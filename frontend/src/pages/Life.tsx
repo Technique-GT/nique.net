@@ -13,6 +13,7 @@ import {
     getArticleId,
     getArticleTimestamp,
     hasArticleImage,
+    takeUniqueArticles,
 } from "../utils/articlePresentation";
 
 // Helper to process raw articles into page sections
@@ -35,10 +36,7 @@ const processLifeArticles = (articles: ArticleDocument[]) => {
     const featured = featuredPosts[0] ?? null;
     const primaryStory = featured ?? orderedLife[0] ?? null;
     const recentSelection = [primaryStory].filter(Boolean) as ArticleDocument[];
-    const recentIds = new Set(recentSelection.map(getArticleId));
-    const sideLifeArticles = orderedLife
-        .filter((article) => !recentIds.has(getArticleId(article)))
-        .slice(0, 5);
+    const usedIds = new Set(recentSelection.map(getArticleId));
     const filterBySubcategory = (
         articles: ArticleDocument[],
         subcategory: string,
@@ -60,13 +58,22 @@ const processLifeArticles = (articles: ArticleDocument[]) => {
 
     return {
         recentLifeArticles: recentSelection,
-        sideLifeArticles,
-        events: filterBySubcategory(allLifeArticles, "events"),
-        rsos: filterBySubcategory(allLifeArticles, "rsos"),
-        featuresArticles: filterBySubcategory(
-            allLifeArticles,
-            "student features",
+        events: takeUniqueArticles(
+            filterBySubcategory(allLifeArticles, "events"),
+            usedIds,
+            8,
         ),
+        rsos: takeUniqueArticles(
+            filterBySubcategory(allLifeArticles, "rsos"),
+            usedIds,
+            8,
+        ),
+        featuresArticles: takeUniqueArticles(
+            filterBySubcategory(allLifeArticles, "student features"),
+            usedIds,
+            6,
+        ),
+        sideLifeArticles: takeUniqueArticles(orderedLife, usedIds, 5),
     };
 };
 
@@ -301,6 +308,13 @@ function Life() {
 
                     <InfiniteScrollModule
                         categoryId={lifeCategoryId ?? undefined}
+                        excludedArticleIds={[
+                            ...recentLifeArticles,
+                            ...events,
+                            ...rsos,
+                            ...featuresArticles,
+                            ...sideLifeArticles,
+                        ].map(getArticleId)}
                     />
                 </div>
 
