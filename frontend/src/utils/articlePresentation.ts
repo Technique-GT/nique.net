@@ -127,3 +127,68 @@ export const getArticleTimestamp = (article: ArticleDocument) => {
     const date = new Date(raw);
     return Number.isNaN(date.getTime()) ? 0 : date.getTime();
 };
+
+/**
+ * Compares articles by publication date, newest first.
+ *
+ * @param a - The first article.
+ * @param b - The second article.
+ * @returns The difference between the article timestamps.
+ */
+export const sortByPublishedDesc = (a: ArticleDocument, b: ArticleDocument) =>
+    getArticleTimestamp(b) - getArticleTimestamp(a);
+
+/**
+ * Retrieves articles belonging to a specific subcategory,
+ * ordered from newest to oldest.
+ *
+ * @param articles - The articles to filter.
+ * @param subcategory - The desired subcategory name.
+ * @returns The matching articles in publication order.
+ */
+export const filterBySubcategory = (
+    articles: ArticleDocument[],
+    subcategory: string,
+) =>
+    articles
+        .filter(
+            (article) =>
+                article.subcategoryId &&
+                typeof article.subcategoryId === "object" &&
+                article.subcategoryId.name?.toLowerCase() ===
+                    subcategory.toLowerCase(),
+        )
+        .sort(sortByPublishedDesc);
+
+/**
+ * Orders articles with the newest featured article first,
+ * followed by pinned articles and then regular articles.
+ *
+ * @param articles - The articles to order.
+ * @returns Articles ordered by feature status, pin status and date.
+ */
+export const orderFeaturedArticles = (articles: ArticleDocument[]) => {
+    const stickyPosts = articles
+        .filter((article) => article.isSticky)
+        .sort(sortByPublishedDesc);
+
+    const featuredPosts = articles
+        .filter((article) => article.isFeatured)
+        .sort(sortByPublishedDesc);
+
+    const nonStickyPosts = articles
+        .filter((article) => !article.isSticky)
+        .sort(sortByPublishedDesc);
+
+    const ordered = [...stickyPosts, ...nonStickyPosts];
+    const featured = featuredPosts[0];
+
+    if (!featured) return ordered;
+
+    return [
+        featured,
+        ...ordered.filter(
+            (article) => getArticleId(article) !== getArticleId(featured),
+        ),
+    ];
+};
