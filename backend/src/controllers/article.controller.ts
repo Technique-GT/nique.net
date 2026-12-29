@@ -193,12 +193,10 @@ const buildArticleUpdate = async (params: {
         }
     }
 
-    const featuredMediaUrlRaw =
+    const featuredMediaUrl =
         typeof body?.featuredMediaUrl === "string"
             ? body.featuredMediaUrl.trim()
-            : "";
-    const featuredMediaUrl =
-        featuredMediaUrlRaw.length > 0 ? featuredMediaUrlRaw : undefined;
+            : undefined;
     const youtubeVideoId =
         typeof body?.youtubeVideoId === "string" ||
         body?.youtubeVideoId === null

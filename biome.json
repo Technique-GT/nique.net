@@ -4,6 +4,8 @@
         "includes": [
             "**/*",
             "!package-lock.json",
+            "!.devcontainer/devcontainer-lock.json",
+            "!backend/src/app.ts",
             "!backend/src/utils/cache-tags.ts",
             "!dashboard/src/routeTree.gen.ts",
             "!dashboard/public/images/favicon.svg",

@@ -1,10 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import type { ArticleListProps } from "../types/article";
 import {
-    getArticleAuthorName,
     getArticleImage,
     getArticleLink,
 } from "../utils/articlePresentation";
+import AuthorByline from "./AuthorByline";
 
 interface SmallArticleProps extends ArticleListProps {
     direction: "right" | "left"; // Direction can be either 'right' or 'left'
@@ -17,7 +17,6 @@ function SmallArticle({ articles, direction }: SmallArticleProps) {
             {articles.map((article, index) => {
                 const link = getArticleLink(article);
                 const image = getArticleImage(article);
-                const author = getArticleAuthorName(article);
                 return (
                     <div key={article._id || article.slug || index}>
                         <div
@@ -25,12 +24,12 @@ function SmallArticle({ articles, direction }: SmallArticleProps) {
                     cursor-pointer w-full flex gap-4`}
                             onClick={() => navigate(link)}
                         >
-                            <div>
+                            <div className="min-w-0 flex-1">
                                 <h3 className="title text-[#1A1E47] font-bold text-xl/6 mb-2">
                                     {article.title}
                                 </h3>
                                 <h6 className="text-nique-blue text-sm">
-                                    {author}
+                                    <AuthorByline article={article} />
                                 </h6>
                             </div>
                             {image && (

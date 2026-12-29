@@ -6,12 +6,12 @@ import Spinner from "../components/Spinner";
 import articleService from "../services/articleService";
 import type { ArticleDocument } from "../types/article";
 import {
-    getArticleAuthorName,
     getArticleCategoryName,
     getArticleDescription,
     getArticleImage,
     getArticleLink,
 } from "../utils/articlePresentation";
+import AuthorByline from "../components/AuthorByline";
 
 const buildPreview = (primary?: string | null) => {
     const source = primary;
@@ -216,7 +216,6 @@ const SearchPage = () => {
                             const image = getArticleImage(article);
                             const imageUrl = image;
                             const category = getArticleCategoryName(article);
-                            const author = getArticleAuthorName(article);
                             const desc = getArticleDescription(article);
 
                             const media = (article as any).media;
@@ -327,8 +326,9 @@ const SearchPage = () => {
                                                 {buildPreview(desc)}
                                             </p>
 
-                                            <div className="text-sm text-gray-500">
-                                                By {author}
+                                            <div className="flex min-w-0 gap-1 text-sm text-gray-500">
+                                                <span className="shrink-0">By</span>
+                                                <AuthorByline article={article} />
                                             </div>
 
                                             <div className="text-sm text-gray-500 text-right">
