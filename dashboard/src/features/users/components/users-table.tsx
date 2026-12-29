@@ -1,17 +1,11 @@
 import {
     type ColumnDef,
     type ColumnFiltersState,
+    type ColumnVisibilityState,
     flexRender,
-    getCoreRowModel,
-    getFacetedRowModel,
-    getFacetedUniqueValues,
-    getFilteredRowModel,
-    getSortedRowModel,
     type PaginationState,
-    type RowData,
     type SortingState,
-    useReactTable,
-    type VisibilityState,
+    useTable,
 } from "@tanstack/react-table";
 import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
@@ -26,15 +20,10 @@ import {
 import type { User } from "../data/schema";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
-
-declare module "@tanstack/react-table" {
-    interface ColumnMeta<TData extends RowData, TValue> {
-        className: string;
-    }
-}
+import { features } from "./table-features";
 
 interface DataTableProps {
-    columns: ColumnDef<User>[];
+    columns: ColumnDef<typeof features, User>[];
     data: User[];
     columnFilters: ColumnFiltersState;
     setColumnFilters: Dispatch<SetStateAction<ColumnFiltersState>>;
@@ -57,10 +46,10 @@ export function UsersTable({
     pageCount,
 }: DataTableProps) {
     const [rowSelection, setRowSelection] = useState({});
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
-        {},
-    );
-    const table = useReactTable({
+    const [columnVisibility, setColumnVisibility] =
+        useState<ColumnVisibilityState>({});
+    const table = useTable({
+        features,
         data,
         columns,
         pageCount,
@@ -86,11 +75,6 @@ export function UsersTable({
         },
         onColumnVisibilityChange: setColumnVisibility,
         onPaginationChange: setPagination,
-        getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getFacetedRowModel: getFacetedRowModel(),
-        getFacetedUniqueValues: getFacetedUniqueValues(),
     });
 
     return (

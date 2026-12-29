@@ -14,18 +14,20 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import type { User } from "../data/schema";
+import type { features } from "./table-features";
 
-interface DataTableColumnHeaderProps<TData, TValue>
+interface DataTableColumnHeaderProps<TValue>
     extends React.HTMLAttributes<HTMLDivElement> {
-    column: Column<TData, TValue>;
+    column: Column<typeof features, User, TValue>;
     title: string;
 }
 
-export function DataTableColumnHeader<TData, TValue>({
+export function DataTableColumnHeader<TValue>({
     column,
     title,
     className,
-}: DataTableColumnHeaderProps<TData, TValue>) {
+}: DataTableColumnHeaderProps<TValue>) {
     if (!column.getCanSort()) {
         return <div className={cn(className)}>{title}</div>;
     }

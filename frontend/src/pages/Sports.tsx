@@ -13,8 +13,8 @@ import { Categories } from "../types/categories";
 import {
     getArticleId,
     getArticleTimestamp,
-    takeUniqueArticles,
     hasArticleImage,
+    takeUniqueArticles,
 } from "../utils/articlePresentation";
 
 // Helper to process raw articles into page sections
