@@ -38,8 +38,32 @@ import {
     useUpdateCommentStatus,
 } from "@/hooks/use-queries";
 
-type CommentArticleRef = {
+type CommentContentRef = {
     articleId?: string | { title?: string } | null;
+    comicId?: string | { title?: string } | null;
+};
+
+/** Returns the title and type of content a comment belongs to. */
+const getContentTitle = (comment: CommentContentRef) => {
+    if (comment.comicId) {
+        const title =
+            typeof comment.comicId === "object"
+                ? comment.comicId.title
+                : undefined;
+
+        return `Comic: ${title || "Unknown comic"}`;
+    }
+
+    if (comment.articleId) {
+        const title =
+            typeof comment.articleId === "object"
+                ? comment.articleId.title
+                : undefined;
+
+        return title || "Unknown article";
+    }
+
+    return "Unknown content";
 };
 
 export default function CommentsManagement() {
@@ -80,18 +104,9 @@ export default function CommentsManagement() {
         }
     };
 
-    const getArticleTitle = (comment: CommentArticleRef) => {
-        if (comment.articleId && typeof comment.articleId === "object") {
-            return typeof comment.articleId.title === "string"
-                ? comment.articleId.title
-                : "Unknown article";
-        }
-        return "Unknown article";
-    };
-
     const filteredComments = useMemo(() => {
         return comments.filter((c) => {
-            const articleTitle = getArticleTitle(c).toLowerCase();
+            const articleTitle = getContentTitle(c).toLowerCase();
 
             const matchesSearch =
                 c.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -259,7 +274,7 @@ export default function CommentsManagement() {
                                             Comment
                                         </TableHead>
                                         <TableHead className="hidden sm:table-cell sm:w-[24%] lg:w-[28%]">
-                                            Article
+                                            Content
                                         </TableHead>
                                         <TableHead className="w-[14%] sm:w-[12%]">
                                             Status
@@ -324,7 +339,7 @@ export default function CommentsManagement() {
                                                         <span
                                                             className={`block w-full ${isExpanded ? "whitespace-pre-wrap break-words" : "truncate"}`}
                                                         >
-                                                            {getArticleTitle(
+                                                            {getContentTitle(
                                                                 comment,
                                                             )}
                                                         </span>

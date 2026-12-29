@@ -6,9 +6,16 @@ export type CommentStats = {
     pendingComments: number;
 };
 
+type CommentContentRef = {
+    _id: string;
+    title?: string;
+    slug?: string;
+};
+
 export type Comment = {
     _id: string;
-    articleId: string;
+    articleId?: string | CommentContentRef | null;
+    comicId?: string | CommentContentRef | null;
     parentCommentId?: string;
     content: string;
     username: string;

@@ -55,6 +55,11 @@ export const sidebarData: SidebarData = {
                             icon: IconLibrary,
                         },
                         {
+                            title: "Comics Library",
+                            url: "/comics",
+                            icon: IconPhoto,
+                        },
+                        {
                             title: "Categories",
                             url: "/articles/categories",
                             icon: IconCategory,

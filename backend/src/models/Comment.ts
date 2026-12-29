@@ -1,7 +1,8 @@
 import mongoose, { type Document, Schema } from "mongoose";
 
 interface IComment extends Document {
-    articleId: mongoose.Types.ObjectId;
+    articleId?: mongoose.Types.ObjectId;
+    comicId?: mongoose.Types.ObjectId;
     parentCommentId?: mongoose.Types.ObjectId;
     content: string;
     username: string;
@@ -17,7 +18,11 @@ const CommentSchema = new Schema<IComment>(
         articleId: {
             type: Schema.Types.ObjectId,
             ref: "Article",
-            required: true,
+            index: true,
+        },
+        comicId: {
+            type: Schema.Types.ObjectId,
+            ref: "Comic",
             index: true,
         },
         parentCommentId: {
@@ -58,5 +63,17 @@ const CommentSchema = new Schema<IComment>(
 );
 
 CommentSchema.index({ articleId: 1, createdAt: 1 });
+
+/** Ensures a comment belongs to exactly one article or comic. */
+CommentSchema.pre("validate", function () {
+    if (Boolean(this.articleId) === Boolean(this.comicId)) {
+        this.invalidate(
+            "comicId",
+            "A comment must belong to either an article or a comic.",
+        );
+    }
+});
+
+CommentSchema.index({ comicId: 1, createdAt: 1 });
 
 export default mongoose.model<IComment>("Comment", CommentSchema);

@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { v4 as uuidv4 } from "uuid";
 import type { AuthRequest } from "../middleware/auth.middleware";
 import Article from "../models/Article";
+import Comic from "../models/Comic";
 import MediaAsset from "../models/MediaAsset";
 import { CloudflareCacheService } from "../services/cloudflare-cache.service";
 import { env } from "../utils/env";
@@ -52,6 +53,7 @@ type MediaCursor = {
 
 type UsagePagination = {
     total: number;
+    comicCount: number;
     page: number;
     pages: number;
     limit: number;
@@ -227,49 +229,90 @@ async function ensureMediaIndexFresh(force = false): Promise<void> {
     }
 }
 
+/** Retrieves articles and comics that reference a media asset. */
 async function getMediaUsageByUrl(params: {
     mediaUrl: string;
+    variantUrls?: string[];
     page: number;
     limit: number;
-}): Promise<{
-    articles: Array<{
-        _id: string;
-        title: string;
-        slug: string;
-        published: boolean;
-        updatedAt: Date;
-        reviewStatus?: string;
-    }>;
-    pagination: UsagePagination;
-}> {
-    const { mediaUrl, page, limit } = params;
+}) {
+    const { mediaUrl, variantUrls = [], page, limit } = params;
     const skip = (page - 1) * limit;
 
-    const [rows, total] = await Promise.all([
-        Article.find({ featuredMediaUrl: mediaUrl })
-            .select("_id title slug published updatedAt reviewStatus")
-            .sort({ updatedAt: -1, _id: -1 })
-            .skip(skip)
-            .limit(limit)
-            .lean(),
-        Article.countDocuments({ featuredMediaUrl: mediaUrl }),
+    const articleFilter = {
+        featuredMediaUrl: mediaUrl,
+    };
+
+    const comicFilter = {
+        imageUrl: {
+            $in: [mediaUrl, ...variantUrls].map(
+                (url) => new RegExp(`^${escapeRegex(url)}(?:[?#].*)?$`),
+            ),
+        },
+    };
+
+    const [articleCount, comicCount] = await Promise.all([
+        Article.countDocuments(articleFilter),
+        Comic.countDocuments(comicFilter),
     ]);
 
+    const articleLimit = Math.min(limit, Math.max(0, articleCount - skip));
+
+    const comicLimit = limit - articleLimit;
+    const comicSkip = Math.max(0, skip - articleCount);
+
+    const [articles, comics] = await Promise.all([
+        articleLimit > 0
+            ? Article.find(articleFilter)
+                  .select("_id title slug published updatedAt reviewStatus")
+                  .sort({ updatedAt: -1, _id: -1 })
+                  .skip(skip)
+                  .limit(articleLimit)
+                  .lean()
+            : Promise.resolve([]),
+
+        comicLimit > 0
+            ? Comic.find(comicFilter)
+                  .select("_id title slug published updatedAt")
+                  .sort({ updatedAt: -1, _id: -1 })
+                  .skip(comicSkip)
+                  .limit(comicLimit)
+                  .lean()
+            : Promise.resolve([]),
+    ]);
+
+    const total = articleCount + comicCount;
+
+    const pagination: UsagePagination = {
+        total,
+        comicCount,
+        page,
+        pages: Math.ceil(total / limit),
+        limit,
+    };
+
     return {
-        articles: rows.map((row) => ({
-            _id: String(row._id),
-            title: row.title,
-            slug: row.slug,
-            published: !!row.published,
-            updatedAt: row.updatedAt,
-            reviewStatus: row.reviewStatus,
-        })),
-        pagination: {
-            total,
-            page,
-            pages: Math.ceil(total / limit),
-            limit,
-        },
+        items: [
+            ...articles.map((article) => ({
+                _id: String(article._id),
+                type: "article" as const,
+                title: article.title,
+                slug: article.slug,
+                published: !!article.published,
+                updatedAt: article.updatedAt,
+                reviewStatus: article.reviewStatus,
+            })),
+
+            ...comics.map((comic) => ({
+                _id: String(comic._id),
+                type: "comic" as const,
+                title: comic.title,
+                slug: comic.slug,
+                published: !!comic.published,
+                updatedAt: comic.updatedAt,
+            })),
+        ],
+        pagination,
     };
 }
 
@@ -587,13 +630,14 @@ export const getMediaImageUsage = async (
         );
         const usage = await getMediaUsageByUrl({
             mediaUrl: media.url,
+            variantUrls: media.variants?.map((variant) => variant.url),
             page,
             limit,
         });
 
         res.json({
             success: true,
-            data: usage.articles,
+            data: usage.items,
             pagination: usage.pagination,
         });
     } catch (error: any) {
@@ -632,15 +676,26 @@ export const deleteMediaImage = async (
             req.query.confirmInUse === "true" || req.query.confirmInUse === "1";
         const usage = await getMediaUsageByUrl({
             mediaUrl: media.url,
+            variantUrls: media.variants?.map((variant) => variant.url),
             page: 1,
             limit: DEFAULT_USAGE_LIMIT,
         });
+
+        if (usage.pagination.comicCount > 0) {
+            res.status(409).json({
+                success: false,
+                message: "Image is currently used by existing comics",
+                data: usage.items,
+                pagination: usage.pagination,
+            });
+            return;
+        }
 
         if (usage.pagination.total > 0 && !confirmInUse) {
             res.status(409).json({
                 success: false,
                 message: "Image is currently used by existing articles",
-                data: usage.articles,
+                data: usage.items,
                 pagination: usage.pagination,
             });
             return;

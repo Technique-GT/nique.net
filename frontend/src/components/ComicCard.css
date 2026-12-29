@@ -1,0 +1,40 @@
+.comic-card-caption {
+    padding: 12px 4px;
+    color: #1a1e47;
+}
+
+.comic-card-caption h6 {
+    color: var(--color-nique-blue);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .comic-card-caption {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        text-align: center;
+        background: rgba(26, 30, 71, 0.85);
+        color: white;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .comic-card-caption h6 {
+        color: #bac0ff;
+    }
+
+    .comic-card:hover .comic-card-caption,
+    .comic-card:focus-visible .comic-card-caption {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .comic-card-caption {
+        transition: none;
+    }
+}

@@ -22,24 +22,42 @@ const fetchCommentsByArticle = async (
     return unwrap(response.data);
 };
 
-/**
- * Create a new comment on an article.
- * backend: POST /comments
- * Body: { articleId, content, username }
- */
+/** Fetches comments for a comic. */
+const fetchCommentsByComic = async (
+    comicId: string,
+    signal?: AbortSignal,
+): Promise<Comment[]> => {
+    const response = await apiClient.get(`/comments/comic/${comicId}`, {
+        signal,
+        headers: { "x-device-id": getDeviceId() },
+    });
+
+    return unwrap(response.data);
+};
+
+/** Creates a comment on an article or comic. */
 const createComment = async (
-    articleId: string,
-    payload: { content: string; username?: string; parentCommentId?: string },
+    contentId: string,
+    payload: {
+        content: string;
+        username?: string;
+        parentCommentId?: string;
+    },
+    contentType: "article" | "comic" = "article",
 ): Promise<Comment> => {
     const body = {
-        articleId,
+        ...(contentType === "comic"
+            ? { comicId: contentId }
+            : { articleId: contentId }),
         content: payload.content,
         username: payload.username || "Anonymous",
         ...(payload.parentCommentId
             ? { parentCommentId: payload.parentCommentId }
             : {}),
     };
+
     const response = await apiClient.post("/comments", body);
+
     return unwrap(response.data);
 };
 
@@ -61,6 +79,7 @@ const setCommentReaction = async (
 
 export default {
     fetchCommentsByArticle,
+    fetchCommentsByComic,
     createComment,
     setCommentReaction,
 };

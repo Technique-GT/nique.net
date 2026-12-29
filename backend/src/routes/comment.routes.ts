@@ -8,6 +8,7 @@ import {
     getCommentById,
     getCommentStats,
     getCommentsByArticle,
+    getCommentsByComic,
     likeComment,
     setCommentReaction,
     updateComment,
@@ -22,7 +23,11 @@ import {
 } from "../middleware/validate.middleware";
 import { listCommentsQuerySchema } from "../schemas/comment.admin.query.schema";
 import { listCommentsQuerySchema as listCommentsByQuerySchema } from "../schemas/comment.list.query.schema";
-import { commentsByArticleQuerySchema } from "../schemas/comment.query.schema";
+import {
+    comicIdParamSchema,
+    commentsByArticleQuerySchema,
+    commentsByComicQuerySchema,
+} from "../schemas/comment.query.schema";
 import {
     createCommentBodySchema,
     updateCommentBodySchema,
@@ -50,6 +55,13 @@ router.get(
     validateParams(articleIdParamSchema),
     validateQuery(commentsByArticleQuerySchema),
     getCommentsByArticle,
+);
+// Get approved comments for a comic (public).
+router.get(
+    "/comic/:comicId",
+    validateParams(comicIdParamSchema),
+    validateQuery(commentsByComicQuerySchema),
+    getCommentsByComic,
 );
 
 // Reaction endpoints (public - uses device ID for tracking)

@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import Article from "../models/Article";
+import Comic from "../models/Comic";
 import Comment from "../models/Comment";
 import CommentReaction from "../models/CommentReaction";
 import { safeErrorResponse, stripHtml } from "../utils/security";
@@ -39,6 +40,7 @@ export const createComment = async (
                   ? req.body.article
                   : undefined;
         const articleId = toObjectId(articleIdRaw);
+        const comicId = toObjectId(req.body?.comicId);
 
         const parentCommentIdRaw =
             typeof req.body?.parentCommentId === "string"
@@ -61,21 +63,37 @@ export const createComment = async (
             return;
         }
 
-        if (!articleId) {
+        if (Boolean(articleId) === Boolean(comicId)) {
             res.status(400).json({
                 success: false,
-                message: "Invalid article ID",
+                message: "Invalid article or comic ID",
             });
             return;
         }
 
-        const article = await Article.findById(articleId);
-        if (!article) {
-            res.status(404).json({
-                success: false,
-                message: "Article not found",
+        if (comicId) {
+            const comic = await Comic.findOne({
+                _id: comicId,
+                published: true,
             });
-            return;
+
+            if (!comic) {
+                res.status(404).json({
+                    success: false,
+                    message: "Comic not found",
+                });
+                return;
+            }
+        } else {
+            const article = await Article.findById(articleId);
+
+            if (!article) {
+                res.status(404).json({
+                    success: false,
+                    message: "Article not found",
+                });
+                return;
+            }
         }
 
         if (parentCommentId) {
@@ -87,10 +105,14 @@ export const createComment = async (
                 });
                 return;
             }
-            if (String(parent.articleId) !== String(articleId)) {
+            const matchesContent = comicId
+                ? String(parent.comicId) === String(comicId)
+                : String(parent.articleId) === String(articleId);
+
+            if (!matchesContent) {
                 res.status(400).json({
                     success: false,
-                    message: "Parent comment does not match article",
+                    message: "Parent comment does not match article or comic",
                 });
                 return;
             }
@@ -104,7 +126,8 @@ export const createComment = async (
         }
 
         const comment = await Comment.create({
-            articleId,
+            ...(comicId ? { comicId } : {}),
+            ...(articleId ? { articleId } : {}),
             ...(parentCommentId ? { parentCommentId } : {}),
             content,
             username,
@@ -124,13 +147,18 @@ export const createComment = async (
     }
 };
 
-export const getCommentsByArticle = async (
+/** Retrieves comments for an article or comic. */
+const getCommentsByContent = async (
     req: Request,
     res: Response,
+    contentType: "article" | "comic",
 ): Promise<void> => {
     try {
-        const articleId =
-            (req.params as any).articleId ?? (req.query as any).articleId;
+        const contentId =
+            contentType === "comic"
+                ? req.params.comicId
+                : ((req.params as any).articleId ??
+                  (req.query as any).articleId);
         const {
             status = "approved",
             includeReplies = "true",
@@ -139,16 +167,35 @@ export const getCommentsByArticle = async (
         } = req.query as any;
         const deviceId = getDeviceId(req);
 
-        const articleObjectId = toObjectId(articleId);
-        if (!articleObjectId) {
+        const contentObjectId = toObjectId(contentId);
+
+        if (!contentObjectId) {
             res.status(400).json({
                 success: false,
-                message: "Invalid article ID",
+                message: `Invalid ${contentType} ID`,
             });
             return;
         }
 
-        const query: any = { articleId: articleObjectId };
+        if (contentType === "comic") {
+            const comic = await Comic.exists({
+                _id: contentObjectId,
+                published: true,
+            });
+
+            if (!comic) {
+                res.status(404).json({
+                    success: false,
+                    message: "Comic not found",
+                });
+                return;
+            }
+        }
+
+        const query: any =
+            contentType === "comic"
+                ? { comicId: contentObjectId }
+                : { articleId: contentObjectId };
 
         if (status === "approved") query.approved = true;
         if (status === "pending") query.approved = false;
@@ -223,6 +270,22 @@ export const getCommentsByArticle = async (
             safeErrorResponse("Error fetching comments", error),
         );
     }
+};
+
+/** Retrieves comments associated with an article. */
+export const getCommentsByArticle = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    await getCommentsByContent(req, res, "article");
+};
+
+/** Retrieves comments associated with a comic. */
+export const getCommentsByComic = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    await getCommentsByContent(req, res, "comic");
 };
 
 export const getCommentById = async (
@@ -302,6 +365,7 @@ export const getAllComments = async (
         const [comments, total] = await Promise.all([
             Comment.find(filter)
                 .populate("articleId", "title slug")
+                .populate("comicId", "title slug")
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limitNum)
