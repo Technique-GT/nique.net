@@ -4,7 +4,8 @@
     "workspaces": [
         "backend",
         "frontend",
-        "dashboard"
+        "dashboard",
+        "shared"
     ],
     "scripts": {
         "build": "npm run build --workspace backend && npm run build --workspace frontend && npm run build --workspace dashboard",
@@ -12,14 +13,14 @@
         "dev:web": "npm run dev --workspace frontend",
         "dev:dash": "npm run dev --workspace dashboard",
         "dev": "concurrently --kill-others --names backend,frontend,dashboard \"npm run dev:api\" \"npm run dev:web\" \"npm run dev:dash\"",
-        "staging": "infisical secrets-manager run --env=staging --project-config-dir=backend -- npm run dev",
+        "staging": "infisical secrets-manager run --env=local-staging -- npm run dev",
         "test": "npm run test --workspace backend"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.12",
         "@infisical/cli": "^0.46.4",
         "concurrently": "^10.1.0",
-        "knip": "^6.58.0"
+        "knip": "^6.57.0"
     },
     "allowScripts": {
         "canvas@3.2.1": true,

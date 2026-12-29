@@ -2,11 +2,11 @@ import type { Response } from "express";
 import mongoose from "mongoose";
 import sharp from "sharp";
 import { v4 as uuidv4 } from "uuid";
+import { env } from "#env";
 import type { AuthRequest } from "../middleware/auth.middleware";
 import Article from "../models/Article";
 import MediaAsset from "../models/MediaAsset";
 import { CloudflareCacheService } from "../services/cloudflare-cache.service";
-import { env } from "../utils/env";
 import { processImageVariants } from "../utils/image-processing";
 import { deleteFromR2, listR2Objects, uploadToR2 } from "../utils/r2";
 
@@ -63,7 +63,7 @@ function isImageKey(key: string): boolean {
 }
 
 function buildMediaUrl(key: string): string {
-    return `${(env.R2_PUBLIC_URL || "").replace(/\/$/, "")}/${key}`;
+    return `${(env.MEDIA_URL || "").replace(/\/$/, "")}/${key}`;
 }
 
 function getBaseFileName(key: string): string {

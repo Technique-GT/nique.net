@@ -44,7 +44,6 @@ campus-chronicle/
 │   ├── styles/        # Global styles
 │   ├── cms/           # Content management integration
 │   └── assets/        # Images, icons, etc.
-├── .env.example       # Environment variables template
 ├── vite.config.ts     # Vite configuration
 └── tsconfig.json      # TypeScript configuration
 ```

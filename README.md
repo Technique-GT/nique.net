@@ -42,7 +42,7 @@ Install Node.js 24, MongoDB 7.0, and the [MongoDB Database Tools](https://www.mo
 npm install
 ```
 
-For local development, set `ATLAS_URI` to your MongoDB server (for a local host installation, for example, `mongodb://localhost:27017`). The backend defaults to the Dev Container hostname `mongodb`, which is not normally resolvable from your host.
+The Dev Container uses built-in development settings and does not require a local environment file. For a manual setup or custom service URLs, copy [`.env.example`](.env.example) to `.env` in the repository root and fill in the values needed for your environment. For a local MongoDB installed on your host, set `ATLAS_URI` to `mongodb://localhost:27017`; the default `mongodb` hostname is only resolvable inside the Dev Container network. The example is the authoritative list of application environment variables. Keep credentials out of source control.
 
 ## Running the Application
 
@@ -139,7 +139,7 @@ npm test        # Run backend API tests
 npm run build   # Type-check and build backend, frontend, and dashboard
 ```
 
-`npm test` connects to MongoDB; in the Dev Container it uses the local MongoDB service and defaults to the `test` database unless `MONGO_DB_NAME` is set. Do not run tests against staging or production data.
+`npm test` uses the test-specific settings in [`backend/tests/setup.ts`](backend/tests/setup.ts); it does not require the root `.env`. `ATLAS_URI` defaults to `mongodb://mongodb:27017/`, `MONGO_DB_NAME` to `test`, and `JWT_SIGNING_SECRET` to a local-only value. Override these through the test process environment when needed, and point `ATLAS_URI` only at a local/test MongoDB instance—never staging or production.
 
 If `npx biome check` reports formatting issues, `npx biome check:fix` applies safe automatic fixes. Review the resulting changes before committing. `npx biome check:unsafe` enables additional potentially unsafe fixes and should only be used deliberately.
 

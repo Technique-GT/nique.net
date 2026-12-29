@@ -399,29 +399,49 @@ Legend: no frontend in-memory article/category cache`}
                             <h1>Staging Configuration</h1>
                             <ul className="list-disc space-y-2 pl-4">
                                 <li>
-                                    Dashboard preview should set{" "}
+                                    Frontend and dashboard builds should set{" "}
+                                    <code>VITE_APP_ENV</code>,{" "}
+                                    <code>VITE_PUBLIC_URL</code>, and{" "}
+                                    <code>VITE_DASHBOARD_URL</code> for their
+                                    deployment environment. Set{" "}
+                                    <code>VITE_API_URL</code> in both builds to
+                                    the matching API origin.
+                                </li>
+                                <li>
+                                    The staging build should set{" "}
+                                    <code>VITE_APP_ENV=staging</code>,{" "}
                                     <code>
-                                        VITE_API_BASE_URL=https://api-staging.nique.net
+                                        VITE_API_URL=https://api-staging.nique.net/api/
                                     </code>
-                                    .
+                                    , and the staging public and dashboard URLs
+                                    in <code>VITE_PUBLIC_URL</code> and{" "}
+                                    <code>VITE_DASHBOARD_URL</code>.
                                 </li>
                                 <li>
-                                    Production dashboard should set{" "}
+                                    Production builds should set{" "}
+                                    <code>VITE_APP_ENV=production</code>,{" "}
                                     <code>
-                                        VITE_API_BASE_URL=https://api.nique.net
+                                        VITE_API_URL=https://api.nique.net/api/
                                     </code>
-                                    .
+                                    , and the production public and dashboard
+                                    URLs in <code>VITE_PUBLIC_URL</code> and{" "}
+                                    <code>VITE_DASHBOARD_URL</code>.
                                 </li>
                                 <li>
-                                    Backend CORS should use{" "}
-                                    <code>CLIENT_URLS</code> (comma-separated
-                                    origins) including staging frontend and
-                                    staging dashboard domains.
+                                    The backend uses <code>API_URL</code>,{" "}
+                                    <code>PUBLIC_URL</code>, and{" "}
+                                    <code>DASHBOARD_URL</code>; its Google OAuth
+                                    callback URL is derived from{" "}
+                                    <code>API_URL</code>. Use the root{" "}
+                                    <code>.env.example</code> as the
+                                    authoritative list of backend and frontend
+                                    environment variables.
                                 </li>
                                 <li>
-                                    Staging backend should use separate DB/keys
-                                    when possible (<code>MONGO_DB_NAME</code>,{" "}
-                                    <code>JWT_TOKEN</code>, OAuth redirect URI).
+                                    Staging should use its configured{" "}
+                                    <code>MONGO_DB_NAME</code> and{" "}
+                                    <code>JWT_SIGNING_SECRET</code>, separately
+                                    from production.
                                 </li>
                             </ul>
 
@@ -591,10 +611,9 @@ api-staging.nique.net
                             <ul className="list-disc space-y-2 pl-4">
                                 <li>
                                     Frontend uses{" "}
-                                    <code>VITE_ALLOW_INDEXING=true</code> only
-                                    for <code>nique.net</code> and{" "}
-                                    <code>www.nique.net</code> production
-                                    builds.
+                                    <code>VITE_APP_ENV=production</code> only
+                                    for the public production build to enable
+                                    indexing.
                                 </li>
                                 <li>
                                     Dashboard should always emit{" "}

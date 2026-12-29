@@ -1,7 +1,7 @@
 import pino from "pino";
 
 const baseOptions: pino.LoggerOptions = {
-    level: process.env.LOG_LEVEL || "info",
+    level: "info",
 };
 
 export const logger =

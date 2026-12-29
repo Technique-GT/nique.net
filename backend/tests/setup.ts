@@ -1,23 +1,21 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll } from "vitest";
+import { z } from "zod";
 
-// Set test environment
-process.env.NODE_ENV = "test";
+const testEnvSchema = z.object({
+    ATLAS_URI: z.string().default("mongodb://mongodb:27017/"),
+    MONGO_DB_NAME: z.string().default("test"),
+    JWT_SIGNING_SECRET: z.string().default("local-only-jwt-secret"),
+});
 
-// Load env vars
-import "dotenv/config";
-
-const TEST_DB_NAME = process.env.MONGO_DB_NAME || "test";
-
-// Safety check - never run tests against production
-if (TEST_DB_NAME === "technique") {
-    throw new Error("Cannot run tests against technique database");
-}
+/** Test database and authentication settings parsed from the process environment. */
+export const testEnv = testEnvSchema.parse(process.env);
 
 beforeAll(async () => {
     // Connect to test database
-    const uri = process.env.ATLAS_URI || "mongodb://mongodb:27017";
-    await mongoose.connect(uri, { dbName: TEST_DB_NAME });
+    await mongoose.connect(testEnv.ATLAS_URI, {
+        dbName: testEnv.MONGO_DB_NAME,
+    });
 });
 
 afterAll(async () => {

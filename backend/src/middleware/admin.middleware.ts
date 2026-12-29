@@ -18,7 +18,11 @@ export const adminMiddleware = (
         return;
     }
 
-    if (!req.user.isAdmin) {
+    if (
+        typeof req.user !== "object" ||
+        req.user === null ||
+        !req.user.isAdmin
+    ) {
         res.status(403).json({
             success: false,
             message: "Admin access required",

@@ -26,51 +26,52 @@ jobs:
 
             - name: Check API health
               env:
-                  STAGING_API_HEALTHCHECK_URL: ${{ secrets.STAGING_API_HEALTHCHECK_URL }}
+                  API_URL: ${{ secrets.API_URL }}
               run: |
-                  if [ -z "$STAGING_API_HEALTHCHECK_URL" ]; then
-                    echo "Missing STAGING_API_HEALTHCHECK_URL secret"
+                  if [ -z "$API_URL" ]; then
+                    echo "Missing API_URL environment secret"
                     exit 1
                   fi
 
+                  health_url="${API_URL%/}/health"
                   code="$(curl --silent --show-error --location --max-time 20 --retry 2 \
-                    --output /dev/null --write-out "%{http_code}" "$STAGING_API_HEALTHCHECK_URL")"
+                    --output /dev/null --write-out "%{http_code}" "$health_url")"
                   echo "API health status: $code"
                   test "$code" -ge 200 -a "$code" -lt 300
 
             - name: Check frontend URL
               env:
-                  STAGING_FRONTEND_URL: ${{ secrets.STAGING_FRONTEND_URL }}
+                  PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
               run: |
-                  if [ -z "$STAGING_FRONTEND_URL" ]; then
-                    echo "Missing STAGING_FRONTEND_URL secret"
+                  if [ -z "$PUBLIC_URL" ]; then
+                    echo "Missing PUBLIC_URL environment secret"
                     exit 1
                   fi
 
                   code="$(curl --silent --show-error --location --max-time 20 --retry 2 \
-                    --output /dev/null --write-out "%{http_code}" "$STAGING_FRONTEND_URL")"
+                    --output /dev/null --write-out "%{http_code}" "$PUBLIC_URL")"
                   echo "Frontend status: $code"
                   test "$code" -ge 200 -a "$code" -lt 400
 
             - name: Check dashboard URL
               env:
-                  STAGING_DASHBOARD_URL: ${{ secrets.STAGING_DASHBOARD_URL }}
+                  DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
               run: |
-                  if [ -z "$STAGING_DASHBOARD_URL" ]; then
-                    echo "Missing STAGING_DASHBOARD_URL secret"
+                  if [ -z "$DASHBOARD_URL" ]; then
+                    echo "Missing DASHBOARD_URL environment secret"
                     exit 1
                   fi
 
                   code="$(curl --silent --show-error --location --max-time 20 --retry 2 \
-                    --output /dev/null --write-out "%{http_code}" "$STAGING_DASHBOARD_URL")"
+                    --output /dev/null --write-out "%{http_code}" "$DASHBOARD_URL")"
                   echo "Dashboard status: $code"
                   test "$code" -ge 200 -a "$code" -lt 400
 
             - name: Check noindex X-Robots-Tag headers
               env:
-                  STAGING_API_HEALTHCHECK_URL: ${{ secrets.STAGING_API_HEALTHCHECK_URL }}
-                  STAGING_FRONTEND_URL: ${{ secrets.STAGING_FRONTEND_URL }}
-                  STAGING_DASHBOARD_URL: ${{ secrets.STAGING_DASHBOARD_URL }}
+                  API_URL: ${{ secrets.API_URL }}
+                  PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+                  DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
               run: |
                   check_noindex_header() {
                     local label="$1"
@@ -91,14 +92,14 @@ jobs:
                     }
                   }
 
-                  check_noindex_header "API" "$STAGING_API_HEALTHCHECK_URL"
-                  check_noindex_header "Frontend" "$STAGING_FRONTEND_URL"
-                  check_noindex_header "Dashboard" "$STAGING_DASHBOARD_URL"
+                  check_noindex_header "API" "${API_URL%/}/health"
+                  check_noindex_header "Frontend" "$PUBLIC_URL"
+                  check_noindex_header "Dashboard" "$DASHBOARD_URL"
 
             - name: Check staging robots.txt disallow rules
               env:
-                  STAGING_FRONTEND_URL: ${{ secrets.STAGING_FRONTEND_URL }}
-                  STAGING_DASHBOARD_URL: ${{ secrets.STAGING_DASHBOARD_URL }}
+                  PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+                  DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
               run: |
                   check_robots_disallow_all() {
                     local label="$1"
@@ -120,5 +121,5 @@ jobs:
                     }
                   }
 
-                  check_robots_disallow_all "Frontend" "$STAGING_FRONTEND_URL"
-                  check_robots_disallow_all "Dashboard" "$STAGING_DASHBOARD_URL"
+                  check_robots_disallow_all "Frontend" "$PUBLIC_URL"
+                  check_robots_disallow_all "Dashboard" "$DASHBOARD_URL"

@@ -13,32 +13,13 @@ npm run dev:api
 
 The API listens on port `5050` by default. In the Dev Container, its default database is the local MongoDB service at `mongodb://mongodb:27017`, using database `nique_dev`.
 
-The backend loads `backend/.env` for local development. No `.env.example` is currently provided. The default local database configuration needs no environment file when using the Dev Container.
+The backend loads `.env` from the repository root. Start in the Dev Container without a local environment file to use the built-in development defaults. For a custom setup, copy the root [`.env.example`](../.env.example) to `.env` and fill in the values required for your environment.
 
 ## Environment Variables
 
-Most settings are parsed in `src/utils/env.ts`. The auth controller also reads `ADMIN_EMAIL_ALLOWLIST` and `APP_BASE_URL` directly from the process environment.
+The root [`.env.example`](../.env.example) is the authoritative list of application environment variables. It documents the backend settings for MongoDB, Google OAuth, JWT cookies/signing, Cloudflare cache purging, and R2 media storage, along with the public frontend's `VITE_` build settings. Do not add old or undocumented environment variable names to deployments.
 
-| Variable                                                                                       | Default                   | Purpose                                                     |
-| ---------------------------------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------- |
-| `ATLAS_URI`                                                                                    | `mongodb://mongodb:27017` | MongoDB connection URI                                      |
-| `MONGO_DB_NAME`                                                                                | `nique_dev`               | Database name                                               |
-| `PORT`                                                                                         | `5050`                    | API listening port                                          |
-| `NODE_ENV`                                                                                     | `development`             | Runtime environment                                         |
-| `JWT_TOKEN`                                                                                    | Local-only placeholder    | JWT signing secret; required when `NODE_ENV=production`     |
-| `GOOGLE_CLIENT_ID`                                                                             | —                         | Google OAuth client ID                                      |
-| `GOOGLE_CLIENT_SECRET`                                                                         | —                         | Google OAuth client secret                                  |
-| `GOOGLE_REDIRECT_URI`                                                                          | —                         | Google OAuth callback URI                                   |
-| `ADMIN_EMAIL_ALLOWLIST`                                                                        | —                         | Comma-separated email allowlist used by the auth controller |
-| `APP_BASE_URL`                                                                                 | —                         | Base URL used in auth redirects                             |
-| `CLIENT_URLS`                                                                                  | Built-in origins only     | Additional comma-separated client origins                   |
-| `LOG_LEVEL`                                                                                    | `info`                    | Pino log level                                              |
-| `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`                                                   | —                         | Cloudflare cache purge credentials                          |
-| `CLOUDFLARE_PURGE_ENABLED`                                                                     | `false`                   | Enables Cloudflare cache purging                            |
-| `PUBLIC_API_BASE_URL`, `PUBLIC_CACHE_PURGE_ORIGINS`                                            | —                         | Public cache-purge configuration                            |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` | —                         | Cloudflare R2 media storage                                 |
-
-Optional integration strings normalized by the environment parser are trimmed, and blank values are treated as unset. Keep credentials out of source control. For staging, use the repository's `npm run staging` workflow rather than copying staging values into a local `.env`.
+The backend callback URL is derived from `API_URL` (`${API_URL}/auth/google/callback`); there is no separate OAuth redirect variable. `JWT_COOKIE_NAME` controls the HTTP-only auth cookie, and `JWT_SIGNING_SECRET` signs and verifies its JWT. Keep all credentials out of source control. For staging, use `npm run staging` to load settings from Infisical rather than copying staging values into `.env`.
 
 The backend refuses to start outside production if `MONGO_DB_NAME=technique`. Tests also refuse to use that database. Use `nique_dev` for local development and a separate test database for tests.
 
@@ -53,7 +34,7 @@ npm run test:watch --workspace backend
 npm run test:coverage --workspace backend
 ```
 
-The test suite uses Vitest and Supertest and connects to MongoDB. It uses `MONGO_DB_NAME` if set, otherwise `test`, and `ATLAS_URI` if set, otherwise `mongodb://mongodb:27017`. Point tests only at a local/test database, never staging or production.
+The test suite uses Vitest and Supertest and connects to the `test` database at `ATLAS_URI`. Tests require valid backend settings from the root `.env` or the test process environment; consult the root [`.env.example`](../.env.example). Point `ATLAS_URI` only at a local/test MongoDB instance, never staging or production.
 
 The repository-wide Biome and unused-code checks are `npx biome check` and `npx knip`; run them from the repository root before committing.
 
@@ -100,4 +81,4 @@ Articles reference users, categories, subcategories, and tags by `ObjectId`. Com
 
 ## Request Validation and Logging
 
-Request schemas are defined with Zod in `src/schemas/` and applied by validation middleware. The API uses Pino for structured logging; development logs are pretty-printed, while production logs are JSON. Set `LOG_LEVEL` to change the log verbosity.
+Request schemas are defined with Zod in `src/schemas/` and applied by validation middleware. The API uses Pino for structured logging; development logs are pretty-printed, while production logs are JSON. Log verbosity is fixed by the application.
