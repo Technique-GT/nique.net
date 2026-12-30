@@ -1,6 +1,8 @@
+import adminComicRoutes from "./routes/admin.comics.routes";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import comicRoutes from "./routes/comic.routes";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
@@ -265,6 +267,9 @@ export function createApp() {
 
     // Routes
     app.use("/api/articles", articleRoutes);
+    app.use("/api/comics", comicRoutes);
+    app.use("/api/admin/comics", adminComicRoutes);
+    app.use("/api/admin", adminArticleRoutes);
     app.use("/api/admin", adminArticleRoutes);
     app.use("/api/auth", authRoutes);
     app.use("/api/categories", categoryRoutes);

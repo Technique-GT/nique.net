@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from "uuid";
 import { env } from "#env";
 import type { AuthRequest } from "../middleware/auth.middleware";
 import Article from "../models/Article";
+import Comic from "../models/Comic";
 import MediaAsset from "../models/MediaAsset";
 import { CloudflareCacheService } from "../services/cloudflare-cache.service";
 import { processImageVariants } from "../utils/image-processing";
@@ -585,6 +586,7 @@ export const getMediaImageUsage = async (
             parsePositiveInt(req.query.limit, DEFAULT_USAGE_LIMIT),
             MAX_USAGE_LIMIT,
         );
+
         const usage = await getMediaUsageByUrl({
             mediaUrl: media.url,
             page,
@@ -630,6 +632,27 @@ export const deleteMediaImage = async (
 
         const confirmInUse =
             req.query.confirmInUse === "true" || req.query.confirmInUse === "1";
+        const comicImageUrls = [
+            media.url,
+            ...(media.variants?.map((variant) => variant.url) ?? []),
+        ];
+
+        const comicInUse = await Comic.exists({
+            imageUrl: {
+                $in: comicImageUrls.map(
+                    (url) => new RegExp(`^${escapeRegex(url)}(?:[?#].*)?$`),
+                ),
+            },
+        });
+
+        if (comicInUse) {
+            res.status(409).json({
+                success: false,
+                message: "Image is currently used by existing comics",
+            });
+            return;
+        }
+
         const usage = await getMediaUsageByUrl({
             mediaUrl: media.url,
             page: 1,

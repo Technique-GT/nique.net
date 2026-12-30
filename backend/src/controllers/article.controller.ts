@@ -2,7 +2,6 @@ import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import { applyNoStoreHeaders } from "../middleware/public-cache.middleware";
 import Article, { type IArticle } from "../models/Article";
-import User from "../models/User";
 import { ArticleCacheInvalidationService } from "../services/article-cache-invalidation.service";
 import { NotificationService } from "../services/notification.service";
 import {
@@ -12,12 +11,20 @@ import {
     setCacheTags,
 } from "../utils/cache-tags";
 import {
+    buildOrderedAuthors,
+    getContentPagination,
+    resolvePublishedAt,
+    slugify,
+    toObjectId,
+} from "../utils/content";
+import {
     canDeleteArticle,
     canEditArticle,
     canManageAuthors,
-    canPublishArticle,
+    canPublishContent,
 } from "../utils/permissions";
 import { safeErrorResponse, safeRegex, sanitizeHtml } from "../utils/security";
+import { buildContentSearchFilters } from "./content.controller";
 
 const buildMediaVariants = (basePath: string) => [
     { width: 400, format: "avif", url: `${basePath}variants/400w.avif` },
@@ -61,22 +68,6 @@ const attachVirtualMediaVariants = (articleDoc: any) => {
     }
 
     return obj;
-};
-
-const slugify = (value: string) =>
-    value
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9\s-]/g, "")
-        .replace(/\s+/g, "-")
-        .replace(/-+/g, "-");
-
-const toObjectId = (
-    id: string | string[] | undefined,
-): mongoose.Types.ObjectId | null => {
-    if (!id || Array.isArray(id) || !mongoose.Types.ObjectId.isValid(id))
-        return null;
-    return new mongoose.Types.ObjectId(id);
 };
 
 const toObjectIdArray = (ids: any): mongoose.Types.ObjectId[] => {
@@ -133,11 +124,7 @@ const parsePublishedAt = (
         if (!Number.isNaN(t)) return new Date(t);
     }
 
-    if (published) {
-        return existingPublishedAt ?? new Date();
-    }
-
-    return null;
+    return resolvePublishedAt(published, existingPublishedAt);
 };
 
 const buildArticleUpdate = async (params: {
@@ -182,14 +169,11 @@ const buildArticleUpdate = async (params: {
                     .filter(Boolean);
             } else {
                 const ids = toObjectIdArray(body.authors);
-                authors = ids.map((authorId, idx) => ({
-                    authorId,
-                    order: idx,
-                }));
+                authors = buildOrderedAuthors(ids);
             }
         } else if (Array.isArray(body?.authorIds)) {
             const ids = toObjectIdArray(body.authorIds);
-            authors = ids.map((authorId, idx) => ({ authorId, order: idx }));
+            authors = buildOrderedAuthors(ids);
         }
     }
 
@@ -493,19 +477,10 @@ export const getArticles = async (req: any, res: Response): Promise<void> => {
             hideDrafts,
         } = req.query;
         const andFilters: any[] = [];
-        const orFilters: any[] = [];
-
-        if (typeof search === "string" && search.trim().length > 0) {
-            const rx = safeRegex(search.trim());
-            orFilters.push({ title: rx }, { excerpt: rx });
-
-            const matchedUsers = await User.find({ name: rx }).select("_id");
-            if (matchedUsers.length > 0) {
-                orFilters.push({
-                    "authors.authorId": { $in: matchedUsers.map((u) => u._id) },
-                });
-            }
-        }
+        const orFilters = await buildContentSearchFilters(search, [
+            "title",
+            "excerpt",
+        ]);
 
         if (typeof categoryId === "string") {
             const categoryObjectId = toObjectId(categoryId);
@@ -566,9 +541,7 @@ export const getArticles = async (req: any, res: Response): Promise<void> => {
 
         const filter = andFilters.length > 0 ? { $and: andFilters } : {};
 
-        const pageNum = Math.max(Number(page) || 1, 1);
-        const limitNum = Math.max(Number(limit) || 20, 1);
-        const skip = (pageNum - 1) * limitNum;
+        const { pageNum, limitNum, skip } = getContentPagination(page, limit);
 
         const [articles, total] = await Promise.all([
             populateArticle(
@@ -615,17 +588,12 @@ export const getPublishedArticles = async (
         };
 
         const filter: Record<string, unknown> = { published: true };
-        if (typeof search === "string" && search.trim().length > 0) {
-            const rx = safeRegex(search.trim());
-            const orFilters: any[] = [{ title: rx }, { excerpt: rx }];
+        const orFilters = await buildContentSearchFilters(search, [
+            "title",
+            "excerpt",
+        ]);
 
-            const matchedUsers = await User.find({ name: rx }).select("_id");
-            if (matchedUsers.length > 0) {
-                orFilters.push({
-                    "authors.authorId": { $in: matchedUsers.map((u) => u._id) },
-                });
-            }
-
+        if (orFilters.length > 0) {
             filter.$or = orFilters;
         }
         const validCategoryId = toObjectId(categoryId);
@@ -633,9 +601,7 @@ export const getPublishedArticles = async (
             filter.categoryId = validCategoryId;
         }
 
-        const pageNum = Math.max(Number(page) || 1, 1);
-        const limitNum = Math.max(Number(limit) || 20, 1);
-        const skip = (pageNum - 1) * limitNum;
+        const { pageNum, limitNum, skip } = getContentPagination(page, limit);
 
         const [articles, total] = await Promise.all([
             populateArticle(
@@ -717,9 +683,7 @@ export const getFeed = async (req: Request, res: Response): Promise<void> => {
             filter.isSticky = stickyFilter;
         }
 
-        const pageNum = Math.max(Number(page) || 1, 1);
-        const limitNum = Math.max(Number(limit) || 20, 1);
-        const skip = (pageNum - 1) * limitNum;
+        const { pageNum, limitNum, skip } = getContentPagination(page, limit);
 
         const sort =
             stickyFilter === undefined
@@ -833,9 +797,7 @@ export const getArticlesByCategory = async (
         }
 
         const { page, limit } = req.query as { page?: string; limit?: string };
-        const pageNum = Math.max(Number(page) || 1, 1);
-        const limitNum = Math.max(Number(limit) || 20, 1);
-        const skip = (pageNum - 1) * limitNum;
+        const { pageNum, limitNum, skip } = getContentPagination(page, limit);
 
         const [rawArticles, total] = await Promise.all([
             populateArticle(
@@ -1120,7 +1082,7 @@ export const toggleFeatured = async (
     res: Response,
 ): Promise<void> => {
     try {
-        if (!canPublishArticle(req.user)) {
+        if (!canPublishContent(req.user)) {
             res.status(403).json({
                 success: false,
                 message: "Only admins can toggle featured",
@@ -1173,7 +1135,7 @@ export const toggleFeatured = async (
 
 export const toggleSticky = async (req: any, res: Response): Promise<void> => {
     try {
-        if (!canPublishArticle(req.user)) {
+        if (!canPublishContent(req.user)) {
             res.status(403).json({
                 success: false,
                 message: "Only admins can toggle sticky",
@@ -1229,7 +1191,7 @@ export const updateArticleStatus = async (
     res: Response,
 ): Promise<void> => {
     try {
-        if (!canPublishArticle(req.user)) {
+        if (!canPublishContent(req.user)) {
             res.status(403).json({
                 success: false,
                 message: "Only admins can update article status",
@@ -1501,7 +1463,7 @@ export const unrequestReview = async (
 
 export const adminPublish = async (req: any, res: Response): Promise<void> => {
     try {
-        if (!canPublishArticle(req.user)) {
+        if (!canPublishContent(req.user)) {
             res.status(403).json({
                 success: false,
                 message: "Only admins can publish",
@@ -1560,7 +1522,7 @@ export const adminUnpublish = async (
     res: Response,
 ): Promise<void> => {
     try {
-        if (!canPublishArticle(req.user)) {
+        if (!canPublishContent(req.user)) {
             res.status(403).json({
                 success: false,
                 message: "Only admins can unpublish",
@@ -1607,7 +1569,7 @@ export const requestChanges = async (
     res: Response,
 ): Promise<void> => {
     try {
-        if (!canPublishArticle(req.user)) {
+        if (!canPublishContent(req.user)) {
             res.status(403).json({
                 success: false,
                 message: "Only admins can request changes",

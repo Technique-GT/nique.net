@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { createContentBodySchema } from "./content.mutate.schema";
 import { objectIdString } from "./objectId.schema";
 
-export const createArticleBodySchema = z.object({
-    title: z.string().trim().min(1),
+export const createArticleBodySchema = createContentBodySchema.extend({
     slug: z.string().trim().min(1).optional(),
     content: z.string().min(1),
 
@@ -37,7 +37,6 @@ export const createArticleBodySchema = z.object({
         .optional(),
 
     published: z.boolean().optional(),
-    allowComments: z.boolean().optional(),
     isFeatured: z.boolean().optional(),
     isSticky: z.boolean().optional(),
 });

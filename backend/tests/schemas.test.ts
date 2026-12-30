@@ -8,8 +8,11 @@ import {
     listArticlesQuerySchema,
     publishedArticlesQuerySchema,
 } from "../src/schemas/article.query.schema";
+import { createComicBodySchema } from "../src/schemas/comic.mutate.schema";
+import { publishedComicsQuerySchema } from "../src/schemas/comic.query.schema";
 import { listCommentsQuerySchema } from "../src/schemas/comment.admin.query.schema";
 import { createCommentBodySchema } from "../src/schemas/comment.schema";
+import { contentPaginationQuerySchema } from "../src/schemas/content.query.schema";
 import {
     createUserBodySchema,
     updateUserBodySchema,
@@ -306,6 +309,31 @@ describe("Zod Schemas", () => {
             });
 
             expect(result.success).toBe(true);
+        });
+    });
+
+    describe("Shared content schemas", () => {
+        it("applies the default pagination values", () => {
+            expect(contentPaginationQuerySchema.parse({})).toEqual({
+                page: 1,
+                limit: 20,
+            });
+        });
+
+        it("preserves the default comic gallery page size", () => {
+            expect(publishedComicsQuerySchema.parse({})).toEqual({
+                page: 1,
+                limit: 24,
+            });
+        });
+
+        it("rejects invalid comic image URLs", () => {
+            const result = createComicBodySchema.safeParse({
+                title: "Test Comic",
+                imageUrl: "javascript:alert(1)",
+            });
+
+            expect(result.success).toBe(false);
         });
     });
 });
