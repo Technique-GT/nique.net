@@ -8,7 +8,7 @@ import {
     Trash2,
     X,
 } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Main } from "@/components/layout/main";
 import { PageHeader } from "@/components/layout/page-header";
@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
     Select,
     SelectContent,
@@ -42,25 +43,80 @@ type CommentArticleRef = {
     articleId?: string | { title?: string } | null;
 };
 
+/**
+ * Displays comment statistics and a paginated moderation table
+ * with search, filtering, approval, and deletion controls.
+ *
+ * @returns The comment management page.
+ */
 export default function CommentsManagement() {
     const [searchTerm, setSearchTerm] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(50);
     const [expandedComments, setExpandedComments] = useState<Set<string>>(
         new Set(),
     );
+
+    useEffect(() => {
+        const timeout = window.setTimeout(() => {
+            setDebouncedSearch(searchTerm.trim());
+            setPage(1);
+        }, 300);
+
+        return () => window.clearTimeout(timeout);
+    }, [searchTerm]);
 
     // TanStack Query hooks
     const {
         data: commentsData,
         isLoading,
+        isPlaceholderData,
         refetch,
-    } = useComments({ limit: 100 });
-    const { data: stats } = useCommentStats();
+    } = useComments({
+        page,
+        limit: pageSize,
+        search: debouncedSearch || undefined,
+        ...(statusFilter === "approved" ? { approved: true } : {}),
+        ...(statusFilter === "pending" ? { approved: false } : {}),
+    });
+    const { data: stats, refetch: refetchStats } = useCommentStats();
     const updateCommentStatusMutation = useUpdateCommentStatus();
     const deleteCommentMutation = useDeleteComment();
 
     const comments = commentsData?.data ?? [];
+    const totalPages = commentsData?.pagination?.pages ?? 0;
+    const totalComments = commentsData?.pagination?.total ?? 0;
 
+    // Return to the last available page when comments are removed.
+    useEffect(() => {
+        if (!isPlaceholderData && commentsData?.pagination) {
+            const lastPage = Math.max(1, totalPages);
+
+            if (page > lastPage) {
+                setPage(lastPage);
+            }
+        }
+    }, [page, totalPages, isPlaceholderData, commentsData?.pagination]);
+
+    /**
+     * Updates the number of comments displayed per page
+     * and resets pagination to the first page.
+     *
+     * @param size - Number of comments per page.
+     */
+    const handlePageSizeChange = (size: number) => {
+        setPageSize(size);
+        setPage(1);
+    };
+
+    /**
+     * Updates the approval status of a comment.
+     *
+     * @param id - ID of the comment to update.
+     * @param approved - Whether the comment should be approved.
+     */
     const handleApprove = async (id: string, approved: boolean) => {
         try {
             await updateCommentStatusMutation.mutateAsync({ id, approved });
@@ -70,8 +126,19 @@ export default function CommentsManagement() {
         }
     };
 
+    /**
+     * Confirms and deletes a comment and its nested replies.
+     *
+     * @param id - ID of the comment to delete.
+     */
     const handleDelete = async (id: string) => {
-        if (!confirm("Are you sure you want to delete this comment?")) return;
+        if (
+            !confirm(
+                "Are you sure you want to delete this comment and all of its replies?",
+            )
+        ) {
+            return;
+        }
         try {
             await deleteCommentMutation.mutateAsync(id);
             toast.success("Comment deleted");
@@ -80,6 +147,12 @@ export default function CommentsManagement() {
         }
     };
 
+    /**
+     * Retrieves the title of the article associated with a comment.
+     *
+     * @param comment - Comment containing an article reference.
+     * @returns The article title or a fallback if unavailable.
+     */
     const getArticleTitle = (comment: CommentArticleRef) => {
         if (comment.articleId && typeof comment.articleId === "object") {
             return typeof comment.articleId.title === "string"
@@ -89,24 +162,11 @@ export default function CommentsManagement() {
         return "Unknown article";
     };
 
-    const filteredComments = useMemo(() => {
-        return comments.filter((c) => {
-            const articleTitle = getArticleTitle(c).toLowerCase();
-
-            const matchesSearch =
-                c.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                c.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                articleTitle.includes(searchTerm.toLowerCase());
-
-            const matchesStatus =
-                statusFilter === "all" ||
-                (statusFilter === "approved" && c.approved) ||
-                (statusFilter === "pending" && !c.approved);
-
-            return matchesSearch && matchesStatus;
-        });
-    }, [comments, searchTerm, statusFilter]);
-
+    /**
+     * Expands or collapses a comment row.
+     *
+     * @param id - ID of the comment to toggle.
+     */
     const toggleExpandedComment = (id: string) => {
         setExpandedComments((prev) => {
             const next = new Set(prev);
@@ -119,6 +179,12 @@ export default function CommentsManagement() {
         });
     };
 
+    /**
+     * Formats a comment's timestamp for display in the moderation table.
+     *
+     * @param dateString - Comment timestamp.
+     * @returns The formatted date.
+     */
     const formatDate = (dateString: string) => {
         return new Date(dateString).toLocaleDateString("en-US", {
             year: "numeric",
@@ -126,21 +192,6 @@ export default function CommentsManagement() {
             day: "numeric",
         });
     };
-
-    if (isLoading && comments.length === 0) {
-        return (
-            <Main>
-                <div className="flex items-center justify-center h-64">
-                    <div className="text-center">
-                        <RefreshCw className="animate-spin h-8 w-8 mx-auto mb-2 text-primary" />
-                        <p className="text-muted-foreground">
-                            Loading comments...
-                        </p>
-                    </div>
-                </div>
-            </Main>
-        );
-    }
 
     return (
         <Main>
@@ -151,7 +202,10 @@ export default function CommentsManagement() {
                     <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => refetch()}
+                        onClick={() => {
+                            void refetch();
+                            void refetchStats();
+                        }}
                         disabled={isLoading}
                     >
                         <RefreshCw
@@ -217,6 +271,7 @@ export default function CommentsManagement() {
                             <div className="flex-1 relative">
                                 <Input
                                     value={searchTerm}
+                                    maxLength={200}
                                     onChange={(e) =>
                                         setSearchTerm(e.target.value)
                                     }
@@ -228,7 +283,10 @@ export default function CommentsManagement() {
 
                             <Select
                                 value={statusFilter}
-                                onValueChange={setStatusFilter}
+                                onValueChange={(value) => {
+                                    setStatusFilter(value);
+                                    setPage(1);
+                                }}
                             >
                                 <SelectTrigger className="w-full sm:w-40">
                                     <SelectValue placeholder="Filter by status" />
@@ -273,7 +331,7 @@ export default function CommentsManagement() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {filteredComments.map((comment) => {
+                                    {comments.map((comment) => {
                                         const isExpanded = expandedComments.has(
                                             comment._id,
                                         );
@@ -383,6 +441,7 @@ export default function CommentsManagement() {
                                                                 }
                                                                 className="text-destructive"
                                                                 disabled={
+                                                                    isPlaceholderData ||
                                                                     deleteCommentMutation.isPending
                                                                 }
                                                             >
@@ -394,19 +453,31 @@ export default function CommentsManagement() {
                                             </Fragment>
                                         );
                                     })}
-                                    {filteredComments.length === 0 && (
+                                    {comments.length === 0 && (
                                         <TableRow>
                                             <TableCell
                                                 colSpan={7}
                                                 className="text-center py-8 text-muted-foreground"
                                             >
-                                                No comments found.
+                                                {isLoading
+                                                    ? "Loading comments..."
+                                                    : "No comments found."}
                                             </TableCell>
                                         </TableRow>
                                     )}
                                 </TableBody>
                             </Table>
                         </div>
+                        {commentsData?.pagination && (
+                            <PaginationControls
+                                currentPage={page}
+                                totalPages={Math.max(1, totalPages)}
+                                pageSize={pageSize}
+                                totalRows={totalComments}
+                                onPageChange={setPage}
+                                onPageSizeChange={handlePageSizeChange}
+                            />
+                        )}
                     </div>
                 </CardContent>
             </Card>
