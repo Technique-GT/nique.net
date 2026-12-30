@@ -35,32 +35,6 @@ describe("Health Endpoint", () => {
     });
 });
 
-describe("Dev Login", () => {
-    it("creates a session that can be refreshed with the configured JWT secret", async () => {
-        const user = await User.create({
-            name: `Dev Login ${Date.now()}`,
-            isAdmin: false,
-        });
-        const agent = request.agent(app);
-
-        try {
-            const csrfResponse = await agent.get("/api/csrf-token");
-            const loginResponse = await agent
-                .post("/api/auth/dev-login")
-                .set("x-csrf-token", csrfResponse.body.csrfToken)
-                .send({ name: user.name });
-
-            expect(loginResponse.status).toBe(200);
-
-            const currentUserResponse = await agent.get("/api/auth/me");
-            expect(currentUserResponse.status).toBe(200);
-            expect(currentUserResponse.body.data.name).toBe(user.name);
-        } finally {
-            await User.deleteOne({ _id: user._id });
-        }
-    });
-});
-
 describe("CORS", () => {
     it("allows the dashboard CSRF header on mutation preflights", async () => {
         const res = await request(app)

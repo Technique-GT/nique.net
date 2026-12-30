@@ -1,5 +1,5 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import SignIn2 from "@/features/auth/sign-in/sign-in-2";
+import SignIn from "@/features/auth/sign-in";
 import { useAuthStore } from "@/stores/authStore";
 
 export const Route = createFileRoute("/_unauthenticated")({
@@ -22,5 +22,5 @@ function UnauthenticatedLayout() {
     }
 
     // If not authenticated, show the login page
-    return <SignIn2 />;
+    return <SignIn />;
 }
