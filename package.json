@@ -27,7 +27,7 @@
         "@biomejs/biome": "2.6.12",
         "@infisical/cli": "^0.46.4",
         "concurrently": "^10.1.0",
-        "knip": "^6.57.0"
+        "knip": "^6.59.0"
     },
     "allowScripts": {
         "canvas@3.2.1": true,
