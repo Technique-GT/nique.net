@@ -5,7 +5,6 @@
             "**/*",
             "!package-lock.json",
             "!.devcontainer/devcontainer-lock.json",
-            "!backend/src/app.ts",
             "!backend/src/utils/cache-tags.ts",
             "!dashboard/public/images/favicon.svg",
             "!dashboard/public/images/favicon_light.svg",
