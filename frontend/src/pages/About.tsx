@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
-import {
-    FaFacebook,
-    FaInstagram,
-    FaLinkedin,
-    FaYoutube,
-} from "react-icons/fa6";
 import Collage from "../components/Collage";
 import Navbar from "../components/Navbar";
+import Socials from "../components/Socials";
 import Spinner from "../components/Spinner";
 import articleService from "../services/articleService";
 import { getPublications } from "../services/publicationService";
@@ -110,44 +105,10 @@ function About() {
                     <h4 className="text-2xl font-bold text-right mb-4">
                         Follow Technique
                     </h4>
-                    <p className="flex gap-2 justify-end items-center text-white">
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://www.instagram.com/gt_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique Instagram"
-                        >
-                            <FaInstagram />
-                        </a>
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://www.facebook.com/thenique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique Facebook"
-                        >
-                            <FaFacebook />
-                        </a>
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://www.youtube.com/@gt_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique YouTube"
-                        >
-                            <FaYoutube />
-                        </a>
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://www.linkedin.com/company/technique-newspaper/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique LinkedIn"
-                        >
-                            <FaLinkedin />
-                        </a>
-                    </p>
+                    <Socials
+                        className="flex gap-2 justify-end items-center text-white"
+                        linkClassName="hover:text-gray-100"
+                    />
                 </div>
             </div>
 

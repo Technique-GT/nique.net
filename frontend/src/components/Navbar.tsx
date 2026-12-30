@@ -1,15 +1,10 @@
 import { useEffect, useState } from "react";
-import {
-    FaFacebook,
-    FaInstagram,
-    FaLinkedin,
-    FaYoutube,
-} from "react-icons/fa6";
 import { IoCloseSharp, IoMenuSharp } from "react-icons/io5";
 import { Link } from "react-router-dom";
 import Masthead from "./../assets/masthead.png";
 import MastheadMobile from "./../assets/masthead_mobile.png";
 import Search from "./Search";
+import Socials from "./Socials";
 
 // Styling for each individual link in navbar
 const ReactiveLink = ({ name, path }: { name: string; path: string }) => {
@@ -99,44 +94,10 @@ export default function Navbar() {
                 {/* left of masthead */}
                 <div className="order-first">
                     {/* social media icons on large screens */}
-                    <p className="hidden lg:flex gap-2 justify-start items-center text-nique-blue">
-                        <a
-                            className="hover:text-nique-blue-hover"
-                            href="https://www.instagram.com/gt_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique Instagram"
-                        >
-                            <FaInstagram />
-                        </a>
-                        <a
-                            className="hover:text-nique-blue-hover"
-                            href="https://www.facebook.com/thenique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique Facebook"
-                        >
-                            <FaFacebook />
-                        </a>
-                        <a
-                            className="hover:text-nique-blue-hover"
-                            href="https://www.youtube.com/@gt_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique YouTube"
-                        >
-                            <FaYoutube />
-                        </a>
-                        <a
-                            className="hover:text-nique-blue-hover"
-                            href="https://www.linkedin.com/company/technique-newspaper/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique LinkedIn"
-                        >
-                            <FaLinkedin />
-                        </a>
-                    </p>
+                    <Socials
+                        className="hidden lg:flex gap-2 justify-start items-center text-nique-blue"
+                        linkClassName="hover:text-nique-blue-hover"
+                    />
                     {/* date on medium screens */}
                     <h4 className="text-sm text-nique-blue">
                         <span className="inline lg:hidden">
