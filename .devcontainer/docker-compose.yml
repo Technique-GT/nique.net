@@ -11,6 +11,8 @@ services:
         depends_on:
             mongodb:
                 condition: service_healthy
+            mongo-seed:
+                condition: service_completed_successfully
 
     mongodb:
         image: mongo:7.0
@@ -29,6 +31,24 @@ services:
             interval: 5s
             timeout: 5s
             retries: 12
+
+    mongo-seed:
+        image: mongo:7.0
+        depends_on:
+            mongodb:
+                condition: service_healthy
+        volumes:
+            - ..:/workspace:ro
+        working_dir: /workspace
+        command:
+            - /bin/bash
+            - -c
+            - |
+                if mongosh --quiet --host mongodb --eval 'quit(db.getSiblingDB("nique_dev").getCollectionNames().length > 0 ? 0 : 1)'; then
+                    echo "nique_dev already contains collections; skipping seed."
+                else
+                    printf 'Y\n' | bash localDatabase/seed.sh
+                fi
 
 volumes:
     mongodb-data:
