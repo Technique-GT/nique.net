@@ -5,7 +5,7 @@
     "main": "dist/index.js",
     "scripts": {
         "dev": "tsx watch src/index.ts",
-        "build": "tsc",
+        "build": "tsc && tsc-alias",
         "start": "node dist/index.js",
         "test": "vitest run",
         "test:watch": "vitest",
@@ -45,6 +45,7 @@
         "@types/supertest": "^7.2.1",
         "pino-pretty": "^13.2.0",
         "supertest": "^7.3.2",
+        "tsc-alias": "^1.9.13",
         "tsx": "^4.23.16",
         "typescript": "^7.1.2",
         "vitest": "^5.1.2"

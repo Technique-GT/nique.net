@@ -15,6 +15,7 @@
         "deploy:web": "npm ci --workspace frontend && npm run build:web",
         "deploy:dash": "npm ci --workspace dashboard && npm run build:dash",
         "deploy:api": "npm ci --workspace backend && npm run build:api",
+        "start:api": "npm run start --workspace backend",
         "dev:web": "npm run dev --workspace frontend",
         "dev:dash": "npm run dev --workspace dashboard",
         "dev:api": "npm run dev --workspace backend",
