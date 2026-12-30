@@ -3,8 +3,6 @@ import {
     FaFacebook,
     FaInstagram,
     FaLinkedin,
-    FaTiktok,
-    FaXTwitter,
     FaYoutube,
 } from "react-icons/fa6";
 import { IoCloseSharp, IoMenuSharp } from "react-icons/io5";
@@ -63,33 +61,23 @@ export default function Navbar() {
         setIsOpen(!isOpen);
     };
 
-    // If page is scrolled past offset
+    // Track navbar position while scrolling
     const [scrolled, setScrolled] = useState(false);
-    const scrollThreshold = 95;
-
-    //If nav is at top of page
     const [navAtTop, setNavAtTop] = useState(true);
 
-    // Handle scroll event
-    const onScroll = () => {
-        //Check if page scrolled past offset
-        setScrolled(window.scrollY > scrollThreshold);
-
-        //Check if nav is at top of page
-        const navbar = document.getElementById("navbar");
-        const navbarTop = navbar ? navbar.getBoundingClientRect().top : 0;
-        if (navbarTop <= 0) {
-            setNavAtTop(true);
-        } else {
-            setNavAtTop(false);
-        }
-    };
-
     useEffect(() => {
-        // Add scroll event listener
-        window.addEventListener("scroll", onScroll);
+        const scrollThreshold = 95;
 
-        //Call onScroll on initial page load to set the correct state
+        const onScroll = () => {
+            setScrolled(window.scrollY > scrollThreshold);
+
+            const navbar = document.getElementById("navbar");
+            const navbarTop = navbar ? navbar.getBoundingClientRect().top : 0;
+
+            setNavAtTop(navbarTop <= 0);
+        };
+
+        window.addEventListener("scroll", onScroll);
         onScroll();
 
         return () => window.removeEventListener("scroll", onScroll);
@@ -114,24 +102,6 @@ export default function Navbar() {
                     <p className="hidden lg:flex gap-2 justify-start items-center text-nique-blue">
                         <a
                             className="hover:text-nique-blue-hover"
-                            href="https://www.facebook.com/thenique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique Facebook"
-                        >
-                            <FaFacebook />
-                        </a>
-                        <a
-                            className="hover:text-nique-blue-hover"
-                            href="https://twitter.com/the_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique X"
-                        >
-                            <FaXTwitter />
-                        </a>
-                        <a
-                            className="hover:text-nique-blue-hover"
                             href="https://www.instagram.com/gt_nique"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -141,21 +111,12 @@ export default function Navbar() {
                         </a>
                         <a
                             className="hover:text-nique-blue-hover"
-                            href="https://www.tiktok.com/@gt_nique"
+                            href="https://www.facebook.com/thenique"
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label="Technique TikTok"
+                            aria-label="Technique Facebook"
                         >
-                            <FaTiktok />
-                        </a>
-                        <a
-                            className="hover:text-nique-blue-hover"
-                            href="https://www.linkedin.com/company/technique-newspaper/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique LinkedIn"
-                        >
-                            <FaLinkedin />
+                            <FaFacebook />
                         </a>
                         <a
                             className="hover:text-nique-blue-hover"
@@ -165,6 +126,15 @@ export default function Navbar() {
                             aria-label="Technique YouTube"
                         >
                             <FaYoutube />
+                        </a>
+                        <a
+                            className="hover:text-nique-blue-hover"
+                            href="https://www.linkedin.com/company/technique-newspaper/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Technique LinkedIn"
+                        >
+                            <FaLinkedin />
                         </a>
                     </p>
                     {/* date on medium screens */}
@@ -210,6 +180,7 @@ export default function Navbar() {
                             />
                         </Link>
                         <button
+                            type="button"
                             onClick={toggleNavbar}
                             aria-label={
                                 isOpen
