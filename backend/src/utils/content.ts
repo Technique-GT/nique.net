@@ -59,3 +59,36 @@ export const toObjectId = (
 
     return new Types.ObjectId(id);
 };
+
+/**
+ * Converts author IDs and ordered author objects into a common format.
+ * Preserves explicit ordering when provided and skips invalid IDs.
+ */
+export const parseContentAuthors = (authors: unknown[]) =>
+    authors.flatMap((author, index) => {
+        if (typeof author === "string") {
+            const authorId = toObjectId(author);
+
+            return authorId ? [{ authorId, order: index }] : [];
+        }
+
+        if (
+            typeof author !== "object" ||
+            author === null ||
+            !("authorId" in author) ||
+            typeof author.authorId !== "string"
+        ) {
+            return [];
+        }
+
+        const authorId = toObjectId(author.authorId);
+
+        if (!authorId) return [];
+
+        const order =
+            "order" in author && typeof author.order === "number"
+                ? author.order
+                : index;
+
+        return [{ authorId, order }];
+    });

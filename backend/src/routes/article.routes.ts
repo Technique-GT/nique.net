@@ -16,7 +16,7 @@ import {
     validateQuery,
 } from "../middleware/validate.middleware";
 import { feedQuerySchema } from "../schemas/article.feed.schema";
-import { publishedArticlesQuerySchema } from "../schemas/article.query.schema";
+import { publishedArticlesQuerySchema } from "../schemas/content.query.schema";
 import { idParamSchema, slugParamSchema } from "../schemas/params.schema";
 
 const router = Router();

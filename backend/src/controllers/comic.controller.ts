@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import Comic from "../models/Comic";
-import { publishedComicsQuerySchema } from "../schemas/comic.query.schema";
+import { publishedComicsQuerySchema } from "../schemas/content.query.schema";
 import { getContentPagination } from "../utils/content";
 
 const publicComicFields =

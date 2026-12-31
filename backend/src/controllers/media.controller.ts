@@ -4,8 +4,7 @@ import sharp from "sharp";
 import { v4 as uuidv4 } from "uuid";
 import { env } from "#env";
 import type { AuthRequest } from "../middleware/auth.middleware";
-import Article from "../models/Article";
-import Comic from "../models/Comic";
+import Content from "../models/Content";
 import MediaAsset from "../models/MediaAsset";
 import { CloudflareCacheService } from "../services/cloudflare-cache.service";
 import { processImageVariants } from "../utils/image-processing";
@@ -53,9 +52,21 @@ type MediaCursor = {
 
 type UsagePagination = {
     total: number;
+    comicCount: number;
     page: number;
     pages: number;
     limit: number;
+};
+
+/** Represents a content item referencing a media asset. */
+type MediaUsageItem = {
+    _id: string;
+    type: "article" | "comic";
+    title: string;
+    slug: string;
+    published: boolean;
+    updatedAt: Date;
+    reviewStatus?: string;
 };
 
 function isImageKey(key: string): boolean {
@@ -228,45 +239,98 @@ async function ensureMediaIndexFresh(force = false): Promise<void> {
     }
 }
 
+/**
+ * Finds content referencing a media asset or any of its image variants.
+ * Returns paginated references and usage counts across content types.
+ */
 async function getMediaUsageByUrl(params: {
     mediaUrl: string;
+    variantUrls?: string[];
     page: number;
     limit: number;
 }): Promise<{
-    articles: Array<{
-        _id: string;
-        title: string;
-        slug: string;
-        published: boolean;
-        updatedAt: Date;
-        reviewStatus?: string;
-    }>;
+    items: MediaUsageItem[];
     pagination: UsagePagination;
 }> {
-    const { mediaUrl, page, limit } = params;
+    const { mediaUrl, variantUrls = [], page, limit } = params;
     const skip = (page - 1) * limit;
 
-    const [rows, total] = await Promise.all([
-        Article.find({ featuredMediaUrl: mediaUrl })
-            .select("_id title slug published updatedAt reviewStatus")
-            .sort({ updatedAt: -1, _id: -1 })
-            .skip(skip)
-            .limit(limit)
-            .lean(),
-        Article.countDocuments({ featuredMediaUrl: mediaUrl }),
+    const urls = [...new Set([mediaUrl, ...variantUrls])];
+
+    const urlPatterns = urls.map(
+        (url) => new RegExp(`^${escapeRegex(url)}(?:[?#].*)?$`),
+    );
+
+    const [result] = await Content.aggregate<{
+        items: Array<
+            Omit<MediaUsageItem, "_id"> & {
+                _id: mongoose.Types.ObjectId;
+            }
+        >;
+        counts: Array<{
+            _id: string;
+            count: number;
+        }>;
+    }>([
+        {
+            $match: {
+                $or: [
+                    {
+                        type: "article",
+                        featuredMediaUrl: { $in: urlPatterns },
+                    },
+                    {
+                        type: "comic",
+                        imageUrl: { $in: urlPatterns },
+                    },
+                ],
+            },
+        },
+        {
+            $facet: {
+                items: [
+                    { $sort: { updatedAt: -1, _id: -1 } },
+                    { $skip: skip },
+                    { $limit: limit },
+                    {
+                        $project: {
+                            _id: 1,
+                            type: 1,
+                            title: 1,
+                            slug: 1,
+                            published: 1,
+                            updatedAt: 1,
+                            reviewStatus: 1,
+                        },
+                    },
+                ],
+                counts: [
+                    {
+                        $group: {
+                            _id: "$type",
+                            count: { $sum: 1 },
+                        },
+                    },
+                ],
+            },
+        },
     ]);
 
+    const counts = result?.counts ?? [];
+
+    const total = counts.reduce((sum, entry) => sum + entry.count, 0);
+
+    const comicCount =
+        counts.find((entry) => entry._id === "comic")?.count ?? 0;
+
     return {
-        articles: rows.map((row) => ({
-            _id: String(row._id),
-            title: row.title,
-            slug: row.slug,
-            published: !!row.published,
-            updatedAt: row.updatedAt,
-            reviewStatus: row.reviewStatus,
+        items: (result?.items ?? []).map((item) => ({
+            ...item,
+            _id: String(item._id),
         })),
         pagination: {
             total,
+            comicCount,
             page,
             pages: Math.ceil(total / limit),
             limit,
@@ -589,13 +653,14 @@ export const getMediaImageUsage = async (
 
         const usage = await getMediaUsageByUrl({
             mediaUrl: media.url,
+            variantUrls: media.variants?.map((variant) => variant.url),
             page,
             limit,
         });
 
         res.json({
             success: true,
-            data: usage.articles,
+            data: usage.items,
             pagination: usage.pagination,
         });
     } catch (error: any) {
@@ -632,38 +697,30 @@ export const deleteMediaImage = async (
 
         const confirmInUse =
             req.query.confirmInUse === "true" || req.query.confirmInUse === "1";
-        const comicImageUrls = [
-            media.url,
-            ...(media.variants?.map((variant) => variant.url) ?? []),
-        ];
-
-        const comicInUse = await Comic.exists({
-            imageUrl: {
-                $in: comicImageUrls.map(
-                    (url) => new RegExp(`^${escapeRegex(url)}(?:[?#].*)?$`),
-                ),
-            },
-        });
-
-        if (comicInUse) {
-            res.status(409).json({
-                success: false,
-                message: "Image is currently used by existing comics",
-            });
-            return;
-        }
-
         const usage = await getMediaUsageByUrl({
             mediaUrl: media.url,
+            variantUrls: media.variants?.map((variant) => variant.url),
             page: 1,
             limit: DEFAULT_USAGE_LIMIT,
         });
 
+        // Comic images cannot be deleted while referenced.
+        if (usage.pagination.comicCount > 0) {
+            res.status(409).json({
+                success: false,
+                message: "Image is currently used by existing comics",
+                data: usage.items,
+                pagination: usage.pagination,
+            });
+            return;
+        }
+
+        // Article image deletion requires explicit confirmation.
         if (usage.pagination.total > 0 && !confirmInUse) {
             res.status(409).json({
                 success: false,
                 message: "Image is currently used by existing articles",
-                data: usage.articles,
+                data: usage.items,
                 pagination: usage.pagination,
             });
             return;

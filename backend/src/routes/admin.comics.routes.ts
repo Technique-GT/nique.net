@@ -6,7 +6,7 @@ import {
     getAdminComics,
     updateComic,
     updateComicStatus,
-} from "../controllers/admin.comics.controller";
+} from "../controllers/admin.comic.controller";
 import { adminMiddleware } from "../middleware/admin.middleware";
 import { authMiddleware } from "../middleware/auth.middleware";
 import {
@@ -18,8 +18,8 @@ import {
     createComicBodySchema,
     updateComicBodySchema,
     updateComicStatusBodySchema,
-} from "../schemas/comic.mutate.schema";
-import { listComicsQuerySchema } from "../schemas/comic.query.schema";
+} from "../schemas/content.mutate.schema";
+import { listComicsQuerySchema } from "../schemas/content.query.schema";
 import { idParamSchema } from "../schemas/params.schema";
 
 const router = Router();

@@ -3,10 +3,11 @@ import mongoose from "mongoose";
 import type { AuthRequest } from "../middleware/auth.middleware";
 import Comic, { type IComic } from "../models/Comic";
 import User from "../models/User";
-import { listComicsQuerySchema } from "../schemas/comic.query.schema";
+import { listComicsQuerySchema } from "../schemas/content.query.schema";
 import {
     buildOrderedAuthors,
     getContentPagination,
+    parseContentAuthors,
     resolvePublishedAt,
     slugify,
     toObjectId,
@@ -85,10 +86,19 @@ const getComicId = (req: ComicIdRequest, res: Response) => {
 };
 
 /**
- * Validates authors, removes duplicates and preserves their order.
+ * Validates comic authors, removes duplicates and normalizes
+ * their ordering.
  */
-const buildAuthors = async (ids: string[]) => {
-    const uniqueIds = [...new Set(ids.map((id) => id.toLowerCase()))];
+const buildAuthors = async (authors: unknown[]) => {
+    const parsedAuthors = parseContentAuthors(authors);
+
+    if (parsedAuthors.length !== authors.length) return null;
+
+    const orderedIds = parsedAuthors
+        .sort((a, b) => a.order - b.order)
+        .map((author) => author.authorId.toHexString());
+
+    const uniqueIds = [...new Set(orderedIds)];
 
     const count = await User.countDocuments({
         _id: { $in: uniqueIds },

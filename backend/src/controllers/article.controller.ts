@@ -13,6 +13,7 @@ import {
 import {
     buildOrderedAuthors,
     getContentPagination,
+    parseContentAuthors,
     resolvePublishedAt,
     slugify,
     toObjectId,
@@ -149,31 +150,22 @@ const buildArticleUpdate = async (params: {
         tagIds = toObjectIdArray(body?.tagIds ?? body?.tags);
     }
 
-    let authors: any[] | undefined;
+    let authors: ReturnType<typeof parseContentAuthors> | undefined;
+
     if (body?.authors !== undefined || body?.authorIds !== undefined) {
         if (Array.isArray(body?.authors)) {
-            if (
-                body.authors.length > 0 &&
-                typeof body.authors[0] === "object" &&
-                body.authors[0] !== null &&
-                (body.authors[0] as any).authorId
-            ) {
-                authors = body.authors
-                    .map((a: any, idx: number) => {
-                        const authorId = toObjectId(a?.authorId);
-                        if (!authorId) return null;
-                        const order =
-                            typeof a?.order === "number" ? a.order : idx;
-                        return { authorId, order };
-                    })
-                    .filter(Boolean);
-            } else {
-                const ids = toObjectIdArray(body.authors);
-                authors = buildOrderedAuthors(ids);
-            }
+            const hasOrderedAuthors = body.authors.some(
+                (author: unknown) =>
+                    typeof author === "object" &&
+                    author !== null &&
+                    "authorId" in author,
+            );
+
+            authors = hasOrderedAuthors
+                ? parseContentAuthors(body.authors)
+                : buildOrderedAuthors(toObjectIdArray(body.authors));
         } else if (Array.isArray(body?.authorIds)) {
-            const ids = toObjectIdArray(body.authorIds);
-            authors = buildOrderedAuthors(ids);
+            authors = buildOrderedAuthors(toObjectIdArray(body.authorIds));
         }
     }
 

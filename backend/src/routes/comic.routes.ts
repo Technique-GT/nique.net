@@ -7,7 +7,7 @@ import {
     validateParams,
     validateQuery,
 } from "../middleware/validate.middleware";
-import { publishedComicsQuerySchema } from "../schemas/comic.query.schema";
+import { publishedComicsQuerySchema } from "../schemas/content.query.schema";
 import { slugParamSchema } from "../schemas/params.schema";
 
 const router = Router();
