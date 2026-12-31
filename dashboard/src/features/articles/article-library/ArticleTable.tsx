@@ -83,14 +83,12 @@ export function ArticleTable({
                 {
                     heading: "Category",
                     className: "hidden lg:table-cell",
-                    render: (article) =>
-                        article.category?.name || "Not Set",
+                    render: (article) => article.category?.name || "Not Set",
                 },
                 {
                     heading: "Subcategory",
                     className: "hidden lg:table-cell",
-                    render: (article) =>
-                        article.subcategory?.name || "Not Set",
+                    render: (article) => article.subcategory?.name || "Not Set",
                 },
             ]}
             afterDateColumns={[
@@ -102,8 +100,7 @@ export function ArticleTable({
             ]}
             getRow={(article) => {
                 const isOwner =
-                    !!currentUserId &&
-                    article.ownerId === currentUserId;
+                    !!currentUserId && article.ownerId === currentUserId;
 
                 const isAuthor =
                     !!currentUserId &&
@@ -116,30 +113,22 @@ export function ArticleTable({
 
                 return {
                     authors: article.authors
-                    .filter((author) => author._id)
-                    .map((author) => ({
-                        id: author._id,
-                        name: getAuthorName(author),
-                    })),
+                        .filter((author) => author._id)
+                        .map((author) => ({
+                            id: author._id,
+                            name: getAuthorName(author),
+                        })),
                     status: article.reviewStatus || article.status,
-                    titleExtras: (
-                        <ArticleIndicators article={article} />
-                    ),
+                    titleExtras: <ArticleIndicators article={article} />,
                     publicUrl:
                         published && article.slug
                             ? `${env.VITE_PUBLIC_URL.replace(/\/+$/, "")}/articles/${encodeURIComponent(article.slug)}`
                             : undefined,
-                    onEdit: canEdit
-                        ? () => onEdit(article)
-                        : undefined,
-                    onDelete: canEdit
-                        ? () => onDelete(article)
-                        : undefined,
+                    onEdit: canEdit ? () => onEdit(article) : undefined,
+                    onDelete: canEdit ? () => onDelete(article) : undefined,
                     actions: [
                         {
-                            label: published
-                                ? "Unpublish"
-                                : "Publish",
+                            label: published ? "Unpublish" : "Publish",
                             icon: Send,
                             onClick: () => onQuickPublish(article),
                             busy: publishingArticle === article._id,
@@ -148,9 +137,7 @@ export function ArticleTable({
                                 "text-green-600 hover:text-green-700 hover:bg-green-50",
                         },
                         {
-                            label: article.isFeatured
-                                ? "Unfeature"
-                                : "Feature",
+                            label: article.isFeatured ? "Unfeature" : "Feature",
                             icon: Star,
                             onClick: () => onQuickFeature(article),
                             busy: featuringArticle === article._id,
@@ -161,9 +148,7 @@ export function ArticleTable({
                                 "text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50",
                         },
                         {
-                            label: article.isSticky
-                                ? "Unpin"
-                                : "Pin to top",
+                            label: article.isSticky ? "Unpin" : "Pin to top",
                             icon: Pin,
                             onClick: () => onQuickSticky(article),
                             busy: stickingArticle === article._id,

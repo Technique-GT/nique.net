@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     useContentLibrary,
     useContentPage,
 } from "@/features/content/content-library/useContentLibrary";
-import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTaxonomy, useUsers } from "@/hooks/use-queries";
 import {
     type AdminArticlesQuery,
@@ -77,6 +77,34 @@ const extractObjectId = (value: unknown): string => {
     return "";
 };
 
+/** Converts a backend user reference into an article author. */
+const transformAuthor = (
+    user: BackendUserRef | User | null | undefined,
+): PopulatedAuthor => {
+    if (!user)
+        return {
+            _id: "",
+            firstName: "",
+            lastName: "",
+            username: "",
+            email: "",
+            role: "",
+            status: "",
+        };
+
+    const fullName = typeof user.name === "string" ? user.name : "Unknown";
+
+    return {
+        _id: typeof user._id === "string" ? user._id : "",
+        firstName: fullName ? fullName.split(" ")[0] : "Unknown",
+        lastName: fullName ? fullName.split(" ").slice(1).join(" ") : "",
+        username: fullName || "Unknown",
+        email: "N/A",
+        role: user.isAdmin ? "admin" : "writer",
+        status: "active",
+    };
+};
+
 export const useArticles = () => {
     const {
         currentPage,
@@ -125,32 +153,6 @@ export const useArticles = () => {
             hideDrafts,
         ],
     );
-
-    // Helper to transform User to PopulatedAuthor
-    const transformAuthor = (
-        user: BackendUserRef | User | null | undefined,
-    ): PopulatedAuthor => {
-        if (!user)
-            return {
-                _id: "",
-                firstName: "",
-                lastName: "",
-                username: "",
-                email: "",
-                role: "",
-                status: "",
-            };
-        const fullName = typeof user.name === "string" ? user.name : "Unknown";
-        return {
-            _id: typeof user._id === "string" ? user._id : "",
-            firstName: fullName ? fullName.split(" ")[0] : "Unknown",
-            lastName: fullName ? fullName.split(" ").slice(1).join(" ") : "",
-            username: fullName || "Unknown",
-            email: "N/A",
-            role: user.isAdmin ? "admin" : "writer",
-            status: "active",
-        };
-    };
 
     // Helper function
     const transformArticleData = useCallback(
@@ -271,6 +273,7 @@ export const useArticles = () => {
     const pagination = articlesQuery.data?.pagination ?? null;
     const loading = articlesQuery.isLoading;
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset pagination when article filters change.
     useEffect(() => {
         setCurrentPage(1);
     }, [
@@ -349,22 +352,25 @@ export const useArticles = () => {
                 queryKey: ["admin-articles"],
             });
         },
-        [currentPage, queryClient],
+        [currentPage, queryClient, setCurrentPage],
     );
 
-    const handleStatusFilterChange = useCallback((value: string) => {
-        const allowed: StatusFilter[] = [
-            "all",
-            "published",
-            "draft",
-            "in_review",
-            "changes_requested",
-        ];
+    const handleStatusFilterChange = useCallback(
+        (value: string) => {
+            const allowed: StatusFilter[] = [
+                "all",
+                "published",
+                "draft",
+                "in_review",
+                "changes_requested",
+            ];
 
-        if (allowed.includes(value as StatusFilter)) {
-            setStatusFilter(value as StatusFilter);
-        }
-    }, [setStatusFilter]);
+            if (allowed.includes(value as StatusFilter)) {
+                setStatusFilter(value as StatusFilter);
+            }
+        },
+        [setStatusFilter],
+    );
 
     // Use full taxonomy list for category filter so options aren't page-limited
     const availableCategories = useMemo(
@@ -392,6 +398,7 @@ export const useArticles = () => {
     );
 
     // Reset Subcategory filter to all subcategories on category change
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the subcategory when the selected category changes.
     useEffect(() => {
         setSubcategoryFilter("all");
     }, [categoryFilter]);

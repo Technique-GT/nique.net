@@ -224,7 +224,10 @@ export default function ComicForm({
         try {
             const payload = {
                 title: title.trim(),
-                authors: selectedAuthors.map((author) => author._id),
+                authors: selectedAuthors.map((author, order) => ({
+                    authorId: author._id,
+                    order,
+                })),
                 imageUrl: imageUrl.trim(),
                 allowComments,
             };

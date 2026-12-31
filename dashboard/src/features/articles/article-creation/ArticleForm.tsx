@@ -9,14 +9,7 @@ import {
     IS_SUPERSCRIPT,
     IS_UNDERLINE,
 } from "lexical";
-import {
-    AlertCircle,
-    Check,
-    ChevronDown,
-    Image,
-    Info,
-    X,
-} from "lucide-react";
+import { AlertCircle, Check, ChevronDown, Image, Info, X } from "lucide-react";
 import {
     type FormEvent,
     type KeyboardEvent,
@@ -64,10 +57,10 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { apiClient } from "@/lib/api-client";
 import { ContentAuthorPicker } from "@/features/content/content-creation/ContentAuthorPicker";
 import { ContentImageField } from "@/features/content/content-creation/ContentImageField";
 import { ContentTitleField } from "@/features/content/content-creation/ContentTitleField";
+import { apiClient } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { createAdminArticle } from "@/services/articles";
 import { useAuthStore } from "@/stores/authStore";
@@ -92,8 +85,9 @@ interface ArticleFormProps {
     isLoadingData?: boolean;
     onLastSavedChange?: (date: Date) => void;
 }
-import { useContentAuthors } from "@/features/content/content-creation/useContentAuthors";
+
 import { useQueryClient } from "@tanstack/react-query";
+import { useContentAuthors } from "@/features/content/content-creation/useContentAuthors";
 import { queryKeys } from "@/hooks/use-queries";
 import { withMediaSessionRevalidation } from "@/lib/media-url";
 import { getMediaImages, type MediaImagesResponse } from "@/services/media";
@@ -101,8 +95,7 @@ import { getMediaImages, type MediaImagesResponse } from "@/services/media";
 const DEFAULT_TECH_TOWER_URL =
     "https://sites.gatech.edu/nique-photos/files/2026/01/tech-tower-image.jpeg";
 
-const DEFAULT_TECH_TOWER_CAPTION =
-    "Photo courtesy of Georgia Tech.";
+const DEFAULT_TECH_TOWER_CAPTION = "Photo courtesy of Georgia Tech.";
 const MEDIA_PICKER_PAGE_SIZE = 12;
 const MEDIA_PICKER_STALE_TIME_MS = 5 * 60 * 1000;
 const MEDIA_PICKER_GC_TIME_MS = 15 * 60 * 1000;
@@ -202,6 +195,7 @@ export default function ArticleForm({
     const isLocked = reviewStatus === "in_review" && !isAdmin;
     const canManageAuthorsPerm = isAdmin || isOwner || !initialArticle?._id;
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the preview error when the image URL changes.
     useEffect(() => {
         setMediaPreviewFailed(false);
     }, [featuredMediaUrl]);
@@ -237,32 +231,6 @@ export default function ArticleForm({
     const canApproveAndPublish = isAdmin && reviewStatus === "in_review";
     const canAdminPublishDraft = isAdmin && reviewStatus === "draft";
     const canUnpublish = isAdmin && reviewStatus === "published";
-
-    const extractTextFromEditorState = (
-        editorState?: SerializedEditorState,
-    ): string => {
-        if (!editorState?.root?.children) return "";
-
-        const extractTextFromNode = (node: SerializedEditorNode): string => {
-            const lexicalNode = node as LexicalNode;
-
-            if (lexicalNode.type === "text") {
-                return lexicalNode.text || "";
-            }
-            if (lexicalNode.type === "linebreak") {
-                return "\n";
-            }
-            if (Array.isArray(lexicalNode.children)) {
-                return lexicalNode.children.map(extractTextFromNode).join("");
-            }
-            return "";
-        };
-
-        return editorState.root.children
-            .map(extractTextFromNode)
-            .join("")
-            .trim();
-    };
 
     // Sync state with initialArticle when it's loaded
     useEffect(() => {
@@ -628,8 +596,6 @@ export default function ArticleForm({
     useEffect(() => {
         setAvailableTagOptions(Array.isArray(tags) ? tags : []);
     }, [tags]);
-
-    const normalize = (value: string) => value.trim().toLowerCase();
 
     const getApiErrorMessage = (error: unknown, fallback: string) => {
         if (
@@ -1336,7 +1302,10 @@ export default function ArticleForm({
                                 Content
                                 <span className="text-destructive">*</span>
                             </Label>
-                            <div role="group" aria-labelledby="content-label">
+                            <fieldset
+                                aria-labelledby="content-label"
+                                className="min-w-0"
+                            >
                                 <Editor
                                     key={editorResetKey}
                                     editorSerializedState={content}
@@ -1361,7 +1330,7 @@ export default function ArticleForm({
                                         });
                                     }}
                                 />
-                            </div>
+                            </fieldset>
                             {formErrors.content && (
                                 <p className="text-xs text-destructive">
                                     {formErrors.content}
@@ -1394,13 +1363,25 @@ export default function ArticleForm({
                                                         caption: imageCaption,
                                                     });
 
-                                                    setFeaturedMediaUrl(DEFAULT_TECH_TOWER_URL);
-                                                    setImageCaption(DEFAULT_TECH_TOWER_CAPTION);
+                                                    setFeaturedMediaUrl(
+                                                        DEFAULT_TECH_TOWER_URL,
+                                                    );
+                                                    setImageCaption(
+                                                        DEFAULT_TECH_TOWER_CAPTION,
+                                                    );
                                                     setHideImage(false);
-                                                    clearFieldError("featuredMedia");
+                                                    clearFieldError(
+                                                        "featuredMedia",
+                                                    );
                                                 } else {
-                                                    setFeaturedMediaUrl(previousMedia?.url ?? "");
-                                                    setImageCaption(previousMedia?.caption ?? "");
+                                                    setFeaturedMediaUrl(
+                                                        previousMedia?.url ??
+                                                            "",
+                                                    );
+                                                    setImageCaption(
+                                                        previousMedia?.caption ??
+                                                            "",
+                                                    );
                                                     setPreviousMedia(null);
                                                 }
 
@@ -1416,21 +1397,34 @@ export default function ArticleForm({
                                         id="featured-media"
                                         value={featuredMediaUrl}
                                         placeholder="Paste featured media URL"
-                                        disabled={isLocked || useDefaultTechTower}
+                                        disabled={
+                                            isLocked || useDefaultTechTower
+                                        }
                                         error={formErrors.featuredMedia}
                                         onChange={(url) => {
                                             setFeaturedMediaUrl(url);
                                             setMediaPreviewFailed(false);
 
-                                            if (formErrors.featuredMedia && url.trim()) {
-                                                clearFieldError("featuredMedia");
+                                            if (
+                                                formErrors.featuredMedia &&
+                                                url.trim()
+                                            ) {
+                                                clearFieldError(
+                                                    "featuredMedia",
+                                                );
                                             }
                                         }}
                                         pickerOpen={mediaPickerOpen}
-                                        onPickerOpenChange={handleMediaPickerOpenChange}
+                                        onPickerOpenChange={
+                                            handleMediaPickerOpenChange
+                                        }
                                         onPickerSelect={handleMediaPickerSelect}
-                                        onOpenPicker={handleOpenMediaPickerFromIcon}
-                                        onPrefetchPicker={handlePrefetchMediaPicker}
+                                        onOpenPicker={
+                                            handleOpenMediaPickerFromIcon
+                                        }
+                                        onPrefetchPicker={
+                                            handlePrefetchMediaPicker
+                                        }
                                     />
                                 </div>
 
@@ -1484,7 +1478,9 @@ export default function ArticleForm({
                                     <Input
                                         id="image-caption"
                                         value={imageCaption}
-                                        disabled={isLocked || useDefaultTechTower}
+                                        disabled={
+                                            isLocked || useDefaultTechTower
+                                        }
                                         onChange={(e) => {
                                             const value = e.target.value;
                                             setImageCaption(value);
@@ -1530,6 +1526,7 @@ export default function ArticleForm({
                                                     src={
                                                         featuredMediaPreviewUrl
                                                     }
+                                                    alt="Featured media preview"
                                                     className="object-cover h-full w-full"
                                                     onError={() =>
                                                         setMediaPreviewFailed(
@@ -1824,7 +1821,11 @@ export default function ArticleForm({
                                     filteredAuthors={filteredAuthors}
                                     searchTerm={authorSearch}
                                     showResults={showAuthorResults}
-                                    canManage={!isLocked && canManageAuthorsPerm && !isSubmitting}
+                                    canManage={
+                                        !isLocked &&
+                                        canManageAuthorsPerm &&
+                                        !isSubmitting
+                                    }
                                     isAdmin={isAdmin}
                                     isCreating={isCreatingAuthor}
                                     error={formErrors.authors}
@@ -2146,3 +2147,30 @@ export default function ArticleForm({
         </>
     );
 }
+
+/** Extracts plain text from a serialized Lexical editor state. */
+const extractTextFromEditorState = (
+    editorState?: SerializedEditorState,
+): string => {
+    if (!editorState?.root?.children) return "";
+
+    const extractTextFromNode = (node: SerializedEditorNode): string => {
+        const lexicalNode = node as LexicalNode;
+
+        if (lexicalNode.type === "text") {
+            return lexicalNode.text || "";
+        }
+        if (lexicalNode.type === "linebreak") {
+            return "\n";
+        }
+        if (Array.isArray(lexicalNode.children)) {
+            return lexicalNode.children.map(extractTextFromNode).join("");
+        }
+        return "";
+    };
+
+    return editorState.root.children.map(extractTextFromNode).join("").trim();
+};
+
+/** Normalizes text for case-insensitive comparisons. */
+const normalize = (value: string) => value.trim().toLowerCase();

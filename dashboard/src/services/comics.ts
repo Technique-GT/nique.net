@@ -33,7 +33,10 @@ export type AdminComicsQuery = AdminContentQuery & {
 /** Editable fields submitted by the comic form. */
 export type ComicPayload = {
     title: string;
-    authors: string[];
+    authors: {
+        authorId: string;
+        order: number;
+    }[];
     imageUrl: string;
     allowComments: boolean;
 };
