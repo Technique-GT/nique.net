@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+    useContentLibrary,
+    useContentPage,
+} from "@/features/content/content-library/useContentLibrary";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTaxonomy, useUsers } from "@/hooks/use-queries";
 import {
@@ -15,19 +19,6 @@ import type {
     PopulatedSubCategory,
     PopulatedTag,
 } from "./article";
-
-// Query key for articles
-const articlesQueryKey = (params: {
-    page: number;
-    limit: number;
-    search?: string;
-    status?: AdminArticlesQuery["status"];
-    categoryId?: string;
-    subcategoryId?: string;
-    isFeatured?: boolean;
-    isSticky?: boolean;
-    hideDrafts?: boolean;
-}) => ["admin-articles", params] as const;
 
 type StatusFilter = "all" | NonNullable<AdminArticlesQuery["status"]>;
 
@@ -87,10 +78,17 @@ const extractObjectId = (value: unknown): string => {
 };
 
 export const useArticles = () => {
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+    const {
+        currentPage,
+        setCurrentPage,
+        pageSize,
+        searchTerm,
+        setSearchTerm,
+        statusFilter,
+        setStatusFilter,
+        handlePageChange,
+        handlePageSizeChange,
+    } = useContentLibrary<StatusFilter>("all");
     const [categoryFilter, setCategoryFilter] = useState("all");
     const [subcategoryFilter, setSubcategoryFilter] = useState("all");
     const [showFeatured, setShowFeatured] = useState(false);
@@ -258,13 +256,12 @@ export const useArticles = () => {
     );
 
     // TanStack Query for articles (NOT persisted - large/fast-changing list)
-    const articlesQuery = useQuery({
-        queryKey: articlesQueryKey(queryParams),
-        queryFn: () => getAdminArticlesPage(queryParams),
-        staleTime: 15 * 1000, // 15 seconds
-        placeholderData: (previousData) => previousData, // Keep previous data while loading
-        // No meta.persist - this is a large, fast-changing list
-    });
+    const articlesQuery = useContentPage(
+        "admin-articles",
+        queryParams,
+        getAdminArticlesPage,
+        true,
+    );
 
     const rawArticles = articlesQuery.data?.data;
     const articles = useMemo(() => {
@@ -277,13 +274,12 @@ export const useArticles = () => {
     useEffect(() => {
         setCurrentPage(1);
     }, [
-        searchTerm,
-        statusFilter,
         categoryFilter,
         subcategoryFilter,
         showFeatured,
         showSticky,
         hideDrafts,
+        setCurrentPage,
     ]);
 
     // Use centralized taxonomy hooks (PERSISTED)
@@ -356,11 +352,6 @@ export const useArticles = () => {
         [currentPage, queryClient],
     );
 
-    // Handle page change
-    const handlePageChange = (page: number) => {
-        setCurrentPage(page);
-    };
-
     const handleStatusFilterChange = useCallback((value: string) => {
         const allowed: StatusFilter[] = [
             "all",
@@ -373,13 +364,7 @@ export const useArticles = () => {
         if (allowed.includes(value as StatusFilter)) {
             setStatusFilter(value as StatusFilter);
         }
-    }, []);
-
-    // Handle page size change
-    const handlePageSizeChange = (size: number) => {
-        setPageSize(size);
-        setCurrentPage(1); // Reset to first page when changing page size
-    };
+    }, [setStatusFilter]);
 
     // Use full taxonomy list for category filter so options aren't page-limited
     const availableCategories = useMemo(
