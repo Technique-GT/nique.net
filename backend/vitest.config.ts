@@ -8,9 +8,5 @@ export default defineConfig({
         setupFiles: ["./tests/setup.ts"],
         testTimeout: 30000,
         hookTimeout: 30000,
-        // Run tests sequentially to avoid DB conflicts
-        sequence: {
-            concurrent: false,
-        },
     },
 });

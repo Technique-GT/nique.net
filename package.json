@@ -33,6 +33,7 @@
         "canvas@3.2.1": true,
         "@swc/core@1.16.31": true,
         "esbuild@0.28.2": true,
-        "@infisical/cli@0.46.4": true
+        "@infisical/cli@0.46.4": true,
+        "mongodb-memory-server@12.1.0": true
     }
 }
