@@ -1,14 +1,7 @@
 import { useEffect, useState } from "react";
-import {
-    FaFacebook,
-    FaInstagram,
-    FaLinkedin,
-    FaTiktok,
-    FaXTwitter,
-    FaYoutube,
-} from "react-icons/fa6";
 import Collage from "../components/Collage";
 import Navbar from "../components/Navbar";
+import Socials from "../components/Socials";
 import Spinner from "../components/Spinner";
 import articleService from "../services/articleService";
 import { getPublications } from "../services/publicationService";
@@ -112,62 +105,10 @@ function About() {
                     <h4 className="text-2xl font-bold text-right mb-4">
                         Follow Technique
                     </h4>
-                    <p className="flex gap-2 justify-end items-center text-white">
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://www.facebook.com/thenique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique Facebook"
-                        >
-                            <FaFacebook />
-                        </a>
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://twitter.com/the_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique X"
-                        >
-                            <FaXTwitter />
-                        </a>
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://www.instagram.com/gt_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique Instagram"
-                        >
-                            <FaInstagram />
-                        </a>
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://www.tiktok.com/@gt_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique TikTok"
-                        >
-                            <FaTiktok />
-                        </a>
-                        <a
-                            className="hover:text-gray-100"
-                            href="https://www.linkedin.com/company/technique-newspaper/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique LinkedIn"
-                        >
-                            <FaLinkedin />
-                        </a>
-                        <a
-                            className="hover:text-nique-blue-hover"
-                            href="https://www.youtube.com/@gt_nique"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Technique YouTube"
-                        >
-                            <FaYoutube />
-                        </a>
-                    </p>
+                    <Socials
+                        className="flex gap-2 justify-end items-center text-white"
+                        linkClassName="hover:text-gray-100"
+                    />
                 </div>
             </div>
 
@@ -321,18 +262,18 @@ function About() {
                     Center in room 2150 (Student Media Suite).
                 </p>
                 <p className="text-lg mt-3">
-                    Our main form of internal communication is on Slack. You can
-                    log in to Slack with your Tech credentials
+                    Our main form of internal communication is Slack. You can
+                    use your Tech credentials to log in
                     <a
-                        href=" https://join.slack.com/t/techniquestaf-lba4588/shared_invite/zt-2p2rgiqtx-95XC_o1P~x2mOLihFDFA~Q"
+                        href="https://join.slack.com/t/techniquestaf-lba4588/shared_invite/zt-2p2rgiqtx-95XC_o1P~x2mOLihFDFA~Q"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-nique-light-blue hover:text-nique-blue-hover"
                     >
                         {" "}
-                        <u>here</u>{" "}
+                        <u>on Slack</u>{" "}
                     </a>
-                    and search "The Technique" to join the new Slack.
+                    and search "The Technique" to join.
                 </p>
             </div>
         </>
