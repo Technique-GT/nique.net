@@ -184,9 +184,20 @@ export default function ArticleForm({
 
     const featuredMediaPreviewUrl = useMemo(() => {
         const trimmed = featuredMediaUrl.trim();
-        return trimmed
-            ? withMediaSessionRevalidation(trimmed, mediaPreviewNonce)
-            : "";
+
+        if (!trimmed) return "";
+
+        try {
+            const parsed = new URL(trimmed, window.location.origin);
+
+            if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+                return "";
+            }
+
+            return withMediaSessionRevalidation(parsed.href, mediaPreviewNonce);
+        } catch {
+            return "";
+        }
     }, [featuredMediaUrl, mediaPreviewNonce]);
     const parsedYoutubeVideoId = parseYouTubeVideoInput(youtubeVideoInput);
 
