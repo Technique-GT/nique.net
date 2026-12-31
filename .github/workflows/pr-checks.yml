@@ -18,8 +18,6 @@ jobs:
         name: PR Gate
         runs-on: ubuntu-latest
         timeout-minutes: 25
-        env:
-            MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/mongodb-binaries
 
         steps:
             - name: Validate PR title
@@ -54,7 +52,7 @@ jobs:
             - name: Cache MongoDB binaries
               uses: actions/cache@v4
               with:
-                  path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+                  path: ${{ runner.temp }}/mongodb-binaries
                   key: mongodb-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'backend/tests/setup.ts') }}
                   restore-keys: |
                       mongodb-${{ runner.os }}-${{ runner.arch }}-
@@ -69,6 +67,8 @@ jobs:
               run: npx knip
 
             - name: Test
+              env:
+                  MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/mongodb-binaries
               run: npm run test
 
             - name: Build
