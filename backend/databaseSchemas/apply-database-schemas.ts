@@ -1,12 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import dotenv from "dotenv";
-import type { Document } from "mongodb";
 import mongoose from "mongoose";
 
 type SchemaEntry = {
     collectionName: string;
-    validator: Document;
+    validator: mongoose.mongo.Document;
 };
 
 const schemaDirectory = __dirname;

@@ -1,11 +1,10 @@
-import { type Db, Int32, ObjectId } from "mongodb";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { run } from "../databaseSchemas/apply-database-schemas";
 import { getMongoServerUri } from "./setup";
 
 const databaseName = "mongo-schemas-test";
-let database: Db;
+let database: mongoose.mongo.Db;
 
 beforeAll(async () => {
     await run(getMongoServerUri(), databaseName);
@@ -34,20 +33,20 @@ function requiredContentFields(type: "article" | "comic") {
     const now = new Date();
 
     return {
-        _id: new ObjectId(),
+        _id: new mongoose.mongo.ObjectId(),
         title: `Schema test ${type}`,
-        slug: `schema-test-${type}-${new ObjectId().toHexString()}`,
+        slug: `schema-test-${type}-${new mongoose.mongo.ObjectId().toHexString()}`,
         authors: [],
         type,
         createdAt: now,
         updatedAt: now,
         publishedAt: now,
         published: true,
-        viewCount: new Int32(0),
+        viewCount: new mongoose.mongo.Int32(0),
         allowComments: true,
         isFeatured: false,
         isSticky: false,
-        ownerId: new ObjectId(),
+        ownerId: new mongoose.mongo.ObjectId(),
     };
 }
 
@@ -84,7 +83,7 @@ describe("MongoDB content schema validation", () => {
         await expect(
             contentCollection().insertOne({
                 ...requiredContentFields("comic"),
-                categoryId: new ObjectId(),
+                categoryId: new mongoose.mongo.ObjectId(),
                 subcategoryId: null,
             }),
         ).rejects.toThrow();
