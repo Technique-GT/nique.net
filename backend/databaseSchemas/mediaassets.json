@@ -4,7 +4,6 @@
         "required": [
             "_id",
             "createdAt",
-            "etag",
             "fileName",
             "fileNameLower",
             "key",
@@ -54,6 +53,9 @@
             },
             "url": {
                 "bsonType": "string"
+            },
+            "variants": {
+                "bsonType": "array"
             }
         }
     }
