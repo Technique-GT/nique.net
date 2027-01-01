@@ -16,10 +16,22 @@ dotenv.config({ path: path.resolve(__dirname, "../.env") });
 const validationLevel = "strict";
 const validationAction = "error";
 
+/**
+ * Checks whether a value is a non-array object.
+ *
+ * @param value - Value to inspect.
+ * @returns Whether the value is a record that can contain named fields.
+ */
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Loads and validates JSON schema files from the database schema directory.
+ *
+ * @returns The collection names and MongoDB `$jsonSchema` validators found.
+ * @throws {Error} If no schemas exist or a file lacks a `$jsonSchema` object.
+ */
 function loadSchemas(): SchemaEntry[] {
     const files = fs
         .readdirSync(schemaDirectory)
@@ -47,6 +59,19 @@ function loadSchemas(): SchemaEntry[] {
     });
 }
 
+/**
+ * Applies the JSON schemas in this directory to a MongoDB database.
+ *
+ * Existing collections receive updated validators; missing collections are
+ * created with strict validation and validation errors.
+ *
+ * @param uri - MongoDB connection URI.
+ * @param targetDatabaseName - Name of the database to update.
+ * @returns A promise that resolves after all validators are applied and the
+ * connection is closed.
+ * @throws {Error} If required configuration is missing, target collections
+ * are invalid, or MongoDB operations fail.
+ */
 export async function run(
     uri: string | undefined,
     targetDatabaseName: string | undefined,
