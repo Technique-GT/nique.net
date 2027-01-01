@@ -24,6 +24,8 @@ const SearchPage = lazy(() => import("./pages/SearchPage"));
 const Contact = lazy(() => import("./pages/Contact"));
 const News = lazy(() => import("./pages/News"));
 const Entertainment = lazy(() => import("./pages/Entertainment"));
+const Comics = lazy(() => import("./pages/Comics"));
+const Comic = lazy(() => import("./pages/Comic"));
 const SubmitAd = lazy(() => import("./pages/SubmitAd"));
 const About = lazy(() => import("./pages/About"));
 
@@ -61,6 +63,11 @@ function RouteSeo() {
             title: "Sports",
             description:
                 "Georgia Tech and Atlanta sports coverage from Technique.",
+        },
+        "/comics": {
+            title: "Comics",
+            description:
+                "Explore comics and illustrations from Technique's student cartoonists.",
         },
         "/about": {
             title: "About",
@@ -131,6 +138,8 @@ function App() {
                             />
                             <Route path="/:id" element={<Article />} />
                             <Route path="/sports" element={<Sports />} />
+                            <Route path="/comics" element={<Comics />} />
+                            <Route path="/comics/:slug" element={<Comic />} />
                             <Route path="/search" element={<SearchPage />} />
                             <Route path="/news" element={<News />} />
                             <Route

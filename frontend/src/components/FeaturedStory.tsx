@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { ArticleBlockProps } from "../types/article";
 import {
     getArticleCategoryName,
@@ -13,16 +13,15 @@ interface FeaturedStoryProps extends ArticleBlockProps {
 }
 
 function FeaturedStory({ article, priority = false }: FeaturedStoryProps) {
-    const navigate = useNavigate();
     const link = getArticleLink(article);
     const image = getArticleImage(article);
     const category = getArticleCategoryName(article);
     const desc = getArticleDescription(article);
     return (
         <div className="flex flex-col flex-1 min-h-0">
-            <div
+            <Link
+                to={link}
                 className="relative cursor-pointer rounded-md w-full flex p-4 flex-1 min-h-0 overflow-hidden group"
-                onClick={() => navigate(link)}
             >
                 {image && (
                     <img
@@ -50,10 +49,10 @@ function FeaturedStory({ article, priority = false }: FeaturedStoryProps) {
                         {article.title}
                     </h3>
                     <h6 className="text-[#1A1E47] text-sm">
-                        <AuthorByline article={article} category={category} />
+                        <AuthorByline content={article} category={category} />
                     </h6>
                 </div>
-            </div>
+            </Link>
 
             <h6 className="text-nique-blue text-xs mt-1">
                 {article.imageCaption}
@@ -69,12 +68,12 @@ function FeaturedStory({ article, priority = false }: FeaturedStoryProps) {
                 {desc}
             </p>
             <p>
-                <a
+                <Link
+                    to={link}
                     className="text-nique-blue-hover underline cursor-pointer"
-                    onClick={() => navigate(link)}
                 >
                     [Read more...]
-                </a>
+                </Link>
             </p>
         </div>
     );

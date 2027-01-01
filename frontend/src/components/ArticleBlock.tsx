@@ -48,7 +48,7 @@ function ArticleBlock({ article, height }: ArticleBlockProps) {
                     {article.title}
                 </h3>
                 <h6 className="text-[#BAC0FF] text-sm">
-                    <AuthorByline article={article} category={category} />
+                    <AuthorByline content={article} category={category} />
                 </h6>
             </div>
         </Link>

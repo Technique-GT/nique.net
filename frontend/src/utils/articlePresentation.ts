@@ -1,4 +1,4 @@
-import type { ArticleDocument, User } from "../types/article";
+import type { ArticleDocument } from "../types/article";
 import { withMediaSessionRevalidation } from "./mediaUrl";
 
 const stripHtml = (value: string) =>
@@ -49,34 +49,6 @@ export const getArticleLink = (article: ArticleDocument) => {
         return `/${categorySlug}/${article.slug}`;
     }
     return `/${getArticleId(article)}`;
-};
-
-/**
- * Retrieves all author names for an article in their assigned order.
- * Defaults to "Technique Staff" if no valid author names are found.
- *
- * @param article - The article containing the author information.
- * @returns An ordered array of author names.
- */
-export const getArticleAuthorNames = (article: ArticleDocument) => {
-    const names = [...(article.authors ?? [])]
-        .sort((a, b) => a.order - b.order)
-        .flatMap((author) => {
-            const authorId = author.authorId;
-
-            if (authorId && typeof authorId === "object") {
-                const user = authorId as User;
-                if (user.name) return [user.name];
-            }
-
-            if (typeof authorId === "string" && authorId.trim()) {
-                return [authorId];
-            }
-
-            return [];
-        });
-
-    return names.length > 0 ? names : ["Technique Staff"];
 };
 
 export const getArticleCategoryName = (article: ArticleDocument) =>

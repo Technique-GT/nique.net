@@ -1,25 +1,23 @@
 import DOMPurify from "dompurify";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import ArticleBlock from "../components/ArticleBlock";
 import Comment from "../components/Comment";
+import ContentHeader from "../components/ContentHeader";
 import Navbar from "../components/Navbar";
 import Seo from "../components/Seo";
 import Spinner from "../components/Spinner";
 import SuccessTick from "../components/SuccessTick";
 import articleService from "../services/articleService";
 import commentService from "../services/commentService";
-import type {
-    ArticleDocument,
-    Comment as CommentType,
-    User,
-} from "../types/article";
+import type { ArticleDocument, Comment as CommentType } from "../types/article";
 import {
     getArticleDescription,
     getArticleLink,
     getYoutubeEmbedUrl,
     getYoutubeThumbnailUrl,
 } from "../utils/articlePresentation";
+import { getContentAuthorEntries } from "../utils/contentPresentation";
 import { withMediaSessionRevalidation } from "../utils/mediaUrl";
 
 type DisplayComment = {
@@ -258,6 +256,7 @@ export default function Article() {
         return () => controller.abort();
     }, [category, navigate, normalizedId, slug]);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll to top when navigating to a different article.
     useEffect(() => {
         window.scrollTo(0, 0);
     }, [normalizedId, slug]);
@@ -370,46 +369,8 @@ export default function Article() {
         );
     }
 
-    // Extract authors from backend's authors[].authorId shape.
-    const authorEntries =
-        article.authors
-            ?.map((authorEntry) => {
-                const authorId = authorEntry.authorId;
-                if (!authorId) return null;
-
-                if (typeof authorId === "object") {
-                    const user = authorId as User;
-                    if (!user.name) return null;
-                    return {
-                        name: user.name,
-                        href: `/author/${encodeURIComponent(user.name)}`,
-                    };
-                }
-
-                if (
-                    typeof authorId === "string" &&
-                    authorId.trim().length > 0
-                ) {
-                    return {
-                        name: authorId,
-                        href: `/author/${encodeURIComponent(authorId)}`,
-                    };
-                }
-
-                return null;
-            })
-            .filter((entry): entry is { name: string; href: string } =>
-                Boolean(entry),
-            ) || [];
+    const authorEntries = getContentAuthorEntries(article);
     const authorNames = authorEntries.map((author) => author.name);
-
-    const publishedDate =
-        article.publishedAt &&
-        new Date(article.publishedAt).toLocaleDateString(undefined, {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
 
     // backend uses tagIds, not tags
     const tagsDisplay = article.tagIds
@@ -472,42 +433,13 @@ export default function Article() {
             <Navbar />
             <div className="max-w-6xl mx-auto p-6 space-y-6">
                 {/* Title */}
-                <header className="space-y-2">
-                    <h3 className="text-4xl font-bold mt-2 mb-1">
-                        {article.title}
-                    </h3>
-                    <h4 className="flex flex-wrap mb-2 gap-x-4 text-nique-blue text-lg justify-between">
-                        <div>
-                            {authorEntries.length > 0 ? (
-                                authorEntries.map((author, index) => (
-                                    <span
-                                        key={`${author.name}-${index}`}
-                                        className="inline"
-                                    >
-                                        {index > 0 && <span> • </span>}
-                                        <Link
-                                            to={author.href}
-                                            className="hover:underline"
-                                        >
-                                            {author.name}
-                                        </Link>
-                                    </span>
-                                ))
-                            ) : (
-                                <span>Technique Staff</span>
-                            )}
-                            {publishedDate && <span> • {publishedDate}</span>}
-                        </div>
-                        {/* backend uses categoryId (single object), not categories[] */}
-                        {article.categoryId && (
-                            <span>{article.categoryId.name}</span>
-                        )}
-                    </h4>
-                    {tagsDisplay && (
-                        <p className="text-xs text-nique-blue">{tagsDisplay}</p>
-                    )}
-                    <hr className="opacity-50" />
-                </header>
+                <ContentHeader
+                    title={article.title}
+                    authors={authorEntries}
+                    publishedAt={article.publishedAt}
+                    category={article.categoryId?.name}
+                    tags={tagsDisplay}
+                />
 
                 {/* YouTube videos take precedence over the optional card image. */}
                 {(featuredVideo || featuredMedia) && (
@@ -605,6 +537,7 @@ export default function Article() {
                 <section className="prose prose-lg max-w-3xl mx-auto text-nique-blue article-body">
                     {sanitizedContent ? (
                         <article
+                            // biome-ignore lint/security/noDangerouslySetInnerHtml: Article HTML is sanitized using DOMPurify before rendering.
                             dangerouslySetInnerHTML={{
                                 __html: sanitizedContent,
                             }}
@@ -619,6 +552,7 @@ export default function Article() {
                             Comments ({comments.length})
                         </h3>
                         <button
+                            type="button"
                             onClick={updateCommentsSort}
                             className="text-sm text-nique-blue underline"
                         >
@@ -659,6 +593,7 @@ export default function Article() {
 
                             {numCommentsToView < comments.length && (
                                 <button
+                                    type="button"
                                     onClick={() =>
                                         setNumCommentsToView((prev) => prev + 5)
                                     }
@@ -696,6 +631,7 @@ export default function Article() {
                                 )}
                                 <div className="flex flex-row">
                                     <button
+                                        type="button"
                                         onClick={handleSubmitComment}
                                         disabled={
                                             !newCommentText.trim() ||

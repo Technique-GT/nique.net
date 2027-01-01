@@ -7,6 +7,8 @@
 // Base / Shared Types
 // =============================================================================
 
+import type { ContentDocument } from "./content";
+
 export interface Category {
     _id: string;
     name: string;
@@ -32,7 +34,7 @@ interface Media {
     altText: string;
 }
 
-export interface User {
+interface User {
     _id: string;
     name: string;
     isAdmin?: boolean;
@@ -54,25 +56,15 @@ export interface AuthorProfile {
 // Article Types (aligned with backend)
 // =============================================================================
 
-interface ArticleAuthor {
-    authorId: User | string;
-    order: number;
-}
-
-export interface ArticleDocument {
-    _id: string;
-    title: string;
-    slug: string;
+export interface ArticleDocument extends ContentDocument<User | string> {
     content: string;
     categoryId: Category | null;
     subcategoryId?: Subcategory | null;
     tagIds: Tag[];
-    authors: ArticleAuthor[];
     featuredMediaUrl?: string | null;
     youtubeVideoId?: string | null;
     imageCaption?: string;
     published: boolean;
-    publishedAt: Date | string | null;
     allowComments: boolean;
     isFeatured: boolean;
     isSticky: boolean;
