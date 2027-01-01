@@ -18,8 +18,8 @@ const mongoDbName = process.env.MONGO_DB_NAME
     ? process.env.MONGO_DB_NAME
     : "nique_dev";
 
-const validationLevel = "strict";
-const validationAction = "error";
+const validationLevel = "warning";
+const validationAction = "moderate";
 
 /**
  * Checks whether a value is a non-array object.
