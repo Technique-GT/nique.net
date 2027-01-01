@@ -7,7 +7,7 @@ const databaseName = "mongo-schemas-test";
 let database: mongoose.mongo.Db;
 
 beforeAll(async () => {
-    await run(getMongoServerUri(), databaseName);
+    await run(getMongoServerUri(), databaseName, "strict", "error");
 
     const connectedDatabase = mongoose.connection.useDb(databaseName).db;
     if (!connectedDatabase) {

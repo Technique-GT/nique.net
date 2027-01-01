@@ -18,8 +18,8 @@ const mongoDbName = process.env.MONGO_DB_NAME
     ? process.env.MONGO_DB_NAME
     : "nique_dev";
 
-const validationLevel = "warning";
-const validationAction = "moderate";
+export const defaultValidationLevel = "warning";
+export const defaultValidationAction = "moderate";
 
 /**
  * Checks whether a value is a non-array object.
@@ -72,6 +72,8 @@ function loadSchemas(): SchemaEntry[] {
  *
  * @param uri - MongoDB connection URI.
  * @param targetDatabaseName - Name of the database to update.
+ * @param validationLevel - MongoDB validation level; defaults to `moderate`.
+ * @param validationAction - MongoDB validation action; defaults to `warn`.
  * @returns A promise that resolves after all validators are applied and the
  * connection is closed.
  * @throws {Error} If required configuration is missing, target collections
@@ -80,6 +82,8 @@ function loadSchemas(): SchemaEntry[] {
 export async function run(
     uri: string | undefined,
     targetDatabaseName: string | undefined,
+    validationLevel: string = defaultValidationLevel,
+    validationAction: string = defaultValidationAction,
 ): Promise<void> {
     if (!uri) {
         throw new Error("ATLAS_URI must be set");
