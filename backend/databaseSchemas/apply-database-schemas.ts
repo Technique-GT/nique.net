@@ -9,8 +9,14 @@ type SchemaEntry = {
 };
 
 const schemaDirectory = __dirname;
+dotenv.config({ path: path.resolve(schemaDirectory, "../.env") });
 
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
+const atlasUri = process.env.ATLAS_URI
+    ? process.env.ATLAS_URI
+    : "mongodb://mongodb:27017/";
+const mongoDbName = process.env.MONGO_DB_NAME
+    ? process.env.MONGO_DB_NAME
+    : "nique_dev";
 
 const validationLevel = "strict";
 const validationAction = "error";
@@ -138,10 +144,8 @@ export async function run(
 }
 
 if (require.main === module) {
-    run(process.env.ATLAS_URI, process.env.MONGO_DB_NAME).catch(
-        (error: unknown) => {
-            console.error("Schema application failed:", error);
-            process.exitCode = 1;
-        },
-    );
+    run(atlasUri, mongoDbName).catch((error: unknown) => {
+        console.error("Schema application failed:", error);
+        process.exitCode = 1;
+    });
 }
