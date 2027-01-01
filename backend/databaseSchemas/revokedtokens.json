@@ -1,0 +1,37 @@
+{
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": [
+            "_id",
+            "createdAt",
+            "expiresAt",
+            "tokenHash",
+            "updatedAt",
+            "userId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "__v": {
+                "bsonType": "int"
+            },
+            "createdAt": {
+                "bsonType": "date"
+            },
+            "expiresAt": {
+                "bsonType": "date"
+            },
+            "tokenHash": {
+                "bsonType": "string"
+            },
+            "updatedAt": {
+                "bsonType": "date"
+            },
+            "userId": {
+                "bsonType": "objectId"
+            }
+        }
+    }
+}

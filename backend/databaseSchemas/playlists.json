@@ -1,0 +1,41 @@
+{
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": [
+            "_id",
+            "createdAt",
+            "description",
+            "isActive",
+            "name",
+            "spotifyUrl",
+            "updatedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "__v": {
+                "bsonType": "int"
+            },
+            "createdAt": {
+                "bsonType": "date"
+            },
+            "description": {
+                "bsonType": "string"
+            },
+            "isActive": {
+                "bsonType": "bool"
+            },
+            "name": {
+                "bsonType": "string"
+            },
+            "spotifyUrl": {
+                "bsonType": "string"
+            },
+            "updatedAt": {
+                "bsonType": "date"
+            }
+        }
+    }
+}

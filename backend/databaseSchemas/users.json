@@ -1,0 +1,42 @@
+{
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["_id", "isAdmin", "name", "socialLinks"],
+        "additionalProperties": false,
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "__v": {
+                "bsonType": "int"
+            },
+            "email": {
+                "bsonType": "string"
+            },
+            "googleSub": {
+                "bsonType": "string"
+            },
+            "isAdmin": {
+                "bsonType": "bool"
+            },
+            "name": {
+                "bsonType": "string"
+            },
+            "socialLinks": {
+                "bsonType": "array",
+                "items": {
+                    "bsonType": "object",
+                    "properties": {
+                        "platform": {
+                            "bsonType": "string"
+                        },
+                        "url": {
+                            "bsonType": "string"
+                        }
+                    },
+                    "required": ["platform", "url"]
+                }
+            }
+        }
+    }
+}

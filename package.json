@@ -8,6 +8,7 @@
         "shared"
     ],
     "scripts": {
+        "db:apply-schemas": "npm run db:apply-schemas --workspace backend",
         "build:web": "npm run build --workspace frontend",
         "build:dash": "npm run build --workspace dashboard",
         "build:api": "npm run build --workspace backend",

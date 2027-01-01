@@ -1,0 +1,24 @@
+{
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["_id", "createdAt", "expiresAt", "text", "updatedAt"],
+        "additionalProperties": false,
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "createdAt": {
+                "bsonType": "date"
+            },
+            "expiresAt": {
+                "bsonType": "date"
+            },
+            "text": {
+                "bsonType": "string"
+            },
+            "updatedAt": {
+                "bsonType": "date"
+            }
+        }
+    }
+}

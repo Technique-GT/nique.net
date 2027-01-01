@@ -1,0 +1,58 @@
+{
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": [
+            "_id",
+            "createdAt",
+            "data",
+            "link",
+            "message",
+            "read",
+            "recipientId",
+            "title",
+            "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "__v": {
+                "bsonType": "int"
+            },
+            "createdAt": {
+                "bsonType": "date"
+            },
+            "data": {
+                "bsonType": "object",
+                "properties": {
+                    "articleId": {
+                        "bsonType": "objectId"
+                    },
+                    "notes": {
+                        "bsonType": "string"
+                    }
+                },
+                "required": ["articleId"]
+            },
+            "link": {
+                "bsonType": "string"
+            },
+            "message": {
+                "bsonType": "string"
+            },
+            "read": {
+                "bsonType": "bool"
+            },
+            "recipientId": {
+                "bsonType": "objectId"
+            },
+            "title": {
+                "bsonType": "string"
+            },
+            "type": {
+                "bsonType": "string"
+            }
+        }
+    }
+}
