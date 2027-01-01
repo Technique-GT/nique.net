@@ -1,3 +1,4 @@
+import { env } from "@nique/shared/publicEnv";
 import { Send } from "lucide-react";
 import { ContentTable } from "@/features/content/content-library/ContentTable";
 import type { Comic } from "@/services/comics";
@@ -47,6 +48,10 @@ export function ComicTable({
                         name: author.authorId?.name || "Unknown",
                     })),
                     status: comic.published ? "published" : "draft",
+                    publicUrl:
+                        comic.published && comic.slug
+                            ? `${env.VITE_PUBLIC_URL.replace(/\/+$/, "")}/comics/${encodeURIComponent(comic.slug)}`
+                            : undefined,
                     busy,
                     onEdit: canEdit && !busy ? () => onEdit(comic) : undefined,
                     onDelete:
