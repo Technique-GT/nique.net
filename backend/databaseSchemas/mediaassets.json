@@ -23,8 +23,7 @@
                 "bsonType": "int"
             },
             "contentType": {
-                "bsonType": ["string", "null"],
-                "enum": ["image/jpeg", "image/png", "image/webp", null]
+                "bsonType": "string"
             },
             "createdAt": {
                 "bsonType": "date"
