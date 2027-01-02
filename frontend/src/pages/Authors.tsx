@@ -3,6 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import ArticleBlock from "../components/ArticleBlock";
 import { AuthorSocialLinks } from "../components/AuthorSocialLinks";
+import ComicGallery, {
+    type ComicAvailability,
+} from "../components/ComicGallery";
 import Navbar from "../components/Navbar";
 import Seo from "../components/Seo";
 import Spinner from "../components/Spinner";
@@ -50,8 +53,14 @@ export default function Authors() {
     const [articles, setArticles] = useState<ArticleDocument[]>([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
-    const [isArticlesLoading, setIsArticlesLoading] = useState(false);
+    const [isArticlesLoading, setIsArticlesLoading] = useState(true);
     const [articlesError, setArticlesError] = useState<string | null>(null);
+    const [selectedTab, setSelectedTab] = useState<"articles" | "comics">(
+        "articles",
+    );
+    const [comicAvailability, setComicAvailability] = useState<
+        ComicAvailability | "loading"
+    >("loading");
 
     useEffect(() => {
         const controller = new AbortController();
@@ -74,6 +83,9 @@ export default function Authors() {
             setPage(1);
             setTotalPages(1);
             setArticlesError(null);
+            setSelectedTab("articles");
+            setComicAvailability("loading");
+            setIsArticlesLoading(true);
 
             try {
                 const data = await authorService.fetchAuthorByName(
@@ -167,6 +179,20 @@ export default function Authors() {
     }, [author?.socialLinks]);
 
     const hasMore = page < totalPages;
+    const hasArticles = articles.length > 0;
+    const hasComics = comicAvailability === "available";
+
+    const isCheckingContent =
+        (isArticlesLoading && !hasArticles) || comicAvailability === "loading";
+
+    const activeTab =
+        selectedTab === "comics" && hasComics
+            ? "comics"
+            : hasArticles
+              ? "articles"
+              : hasComics
+                ? "comics"
+                : null;
     const displayImage =
         !imageFailed &&
         typeof author?.profilePictureUrl === "string" &&
@@ -236,13 +262,13 @@ export default function Authors() {
                 title={pageTitle}
                 description={
                     author.bio?.trim() ||
-                    `${author.name}'s published articles on Technique.`
+                    `${author.name}'s published work on Technique.`
                 }
                 canonicalPath={`/author/${encodeURIComponent(author.name)}`}
             />
             <Navbar />
-            <div className="mx-auto max-w-6xl space-y-8 p-6">
-                <section className="rounded-lg p-6">
+            <div className="mx-auto max-w-6xl space-y-4 p-6">
+                <section className="rounded-lg pt-4 pb-5">
                     <div className="flex flex-col gap-6 md:flex-row md:items-start">
                         <img
                             src={displayImage}
@@ -271,11 +297,54 @@ export default function Authors() {
                     </div>
                 </section>
 
-                <section className="space-y-4">
-                    <h2 className="text-xl font-bold text-nique-blue">
-                        Articles by {author.name}
-                    </h2>
+                {isCheckingContent && (
+                    <div className="flex justify-center py-6">
+                        <Spinner />
+                    </div>
+                )}
 
+                {!isCheckingContent && (hasArticles || hasComics) && (
+                    <nav aria-label="Author content" className="flex gap-2">
+                        {hasArticles && (
+                            <button
+                                type="button"
+                                aria-pressed={activeTab === "articles"}
+                                onClick={() => setSelectedTab("articles")}
+                                className={`rounded-sm border border-nique-blue px-5 py-1 font-['Times_New_Roman',Times,serif] text-xl font-bold ${
+                                    activeTab === "articles"
+                                        ? "bg-nique-blue text-white"
+                                        : "bg-white text-nique-blue hover:bg-nique-blue/10"
+                                }`}
+                            >
+                                Articles
+                            </button>
+                        )}
+
+                        {hasComics && (
+                            <button
+                                type="button"
+                                aria-pressed={activeTab === "comics"}
+                                onClick={() => setSelectedTab("comics")}
+                                className={`rounded-sm border border-nique-blue px-5 py-1 font-['Times_New_Roman',Times,serif] text-xl font-bold ${
+                                    activeTab === "comics"
+                                        ? "bg-nique-blue text-white"
+                                        : "bg-white text-nique-blue hover:bg-nique-blue/10"
+                                }`}
+                            >
+                                Comics
+                            </button>
+                        )}
+                    </nav>
+                )}
+
+                <section
+                    className="space-y-4"
+                    hidden={
+                        isCheckingContent ||
+                        (activeTab !== "articles" &&
+                            (hasArticles || !articlesError))
+                    }
+                >
                     {articlesError && (
                         <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                             {articlesError}
@@ -322,6 +391,30 @@ export default function Authors() {
                         </div>
                     )}
                 </section>
+                <div
+                    hidden={
+                        isCheckingContent ||
+                        (activeTab !== "comics" &&
+                            comicAvailability !== "error")
+                    }
+                >
+                    <ComicGallery
+                        key={author._id}
+                        authorId={author._id}
+                        autoLoad={false}
+                        onAvailabilityChange={setComicAvailability}
+                    />
+                </div>
+
+                {!isCheckingContent &&
+                    !hasArticles &&
+                    !hasComics &&
+                    !articlesError &&
+                    comicAvailability === "empty" && (
+                        <p className="text-nique-blue/80">
+                            No published work yet.
+                        </p>
+                    )}
             </div>
         </>
     );

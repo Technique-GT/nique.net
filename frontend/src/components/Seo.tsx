@@ -90,7 +90,11 @@ function Seo({
         upsertMeta("property", "og:type", type);
         upsertMeta("property", "og:url", canonical);
         upsertMeta("property", "og:site_name", "Technique");
-        if (imageUrl) upsertMeta("property", "og:image", imageUrl);
+        if (imageUrl) {
+            upsertMeta("property", "og:image", imageUrl);
+        } else {
+            document.head.querySelector('meta[property="og:image"]')?.remove();
+        }
 
         upsertMeta(
             "name",
@@ -99,7 +103,11 @@ function Seo({
         );
         upsertMeta("name", "twitter:title", fullTitle);
         upsertMeta("name", "twitter:description", description);
-        if (imageUrl) upsertMeta("name", "twitter:image", imageUrl);
+        if (imageUrl) {
+            upsertMeta("name", "twitter:image", imageUrl);
+        } else {
+            document.head.querySelector('meta[name="twitter:image"]')?.remove();
+        }
 
         upsertLink("canonical", canonical);
 

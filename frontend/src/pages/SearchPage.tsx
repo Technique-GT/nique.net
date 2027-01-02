@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FaSearch, FaTimes } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
+import AuthorByline from "../components/AuthorByline";
 import Navbar from "../components/Navbar";
 import Spinner from "../components/Spinner";
 import articleService from "../services/articleService";
@@ -11,7 +12,6 @@ import {
     getArticleImage,
     getArticleLink,
 } from "../utils/articlePresentation";
-import AuthorByline from "../components/AuthorByline";
 
 const buildPreview = (primary?: string | null) => {
     const source = primary;
@@ -170,6 +170,7 @@ const SearchPage = () => {
                     />
                     {text && (
                         <button
+                            type="button"
                             onClick={handleClearSearch}
                             className="absolute right-12 top-1/2 transform -translate-y-1/2 text-blue-950 hover:text-blue-900 mx-2"
                             aria-label="Clear search"
@@ -178,6 +179,7 @@ const SearchPage = () => {
                         </button>
                     )}
                     <button
+                        type="button"
                         onClick={handleSearch}
                         className="absolute right-4 top-1/2 transform -translate-y-1/2 text-blue-950 hover:text-blue-900"
                         aria-label="Search"
@@ -327,8 +329,12 @@ const SearchPage = () => {
                                             </p>
 
                                             <div className="flex min-w-0 gap-1 text-sm text-gray-500">
-                                                <span className="shrink-0">By</span>
-                                                <AuthorByline article={article} />
+                                                <span className="shrink-0">
+                                                    By
+                                                </span>
+                                                <AuthorByline
+                                                    content={article}
+                                                />
                                             </div>
 
                                             <div className="text-sm text-gray-500 text-right">

@@ -1,22 +1,20 @@
-import type { ArticleDocument } from "../types/article";
-import { getArticleAuthorNames } from "../utils/articlePresentation";
+import type { ContentAuthor } from "../types/content";
+import { getContentAuthorNames } from "../utils/contentPresentation";
 
 interface AuthorBylineProps {
-    article: ArticleDocument;
+    content: {
+        authors: ContentAuthor<{ name: string } | string | null>[];
+    };
     category?: string;
 }
 
 /**
- * Displays an article's authors and optionally its category.
- * Allows the byline to wrap onto two lines and shows the full
- * list of authors on hover if the text is truncated.
- *
- * @param props.article - The article containing the authors.
- * @param props.category - Optional category displayed before the authors.
- * @returns The formatted article byline.
+ * Displays content authors and an optional category.
+ * Allows the byline to wrap onto two lines and shows the
+ * full list of authors on hover if the text is truncated.
  */
-function AuthorByline({ article, category }: AuthorBylineProps) {
-    const names = getArticleAuthorNames(article);
+function AuthorByline({ content, category }: AuthorBylineProps) {
+    const names = getContentAuthorNames(content);
     const fullNames = names.join(", ");
     const displayNames = names
         .map((name) => name.replace(/\s+/g, "\u00A0"))

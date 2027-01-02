@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { ArticleListProps } from "../types/article";
 import {
     getArticleDescription,
@@ -19,7 +19,6 @@ function SideArticle({
     hasDesc = false,
     aspectRatio = "",
 }: SideArticleProps) {
-    const navigate = useNavigate();
     return (
         <div className="w-full">
             {articles.map((article) => {
@@ -28,16 +27,16 @@ function SideArticle({
                 const desc = getArticleDescription(article);
                 return (
                     <div key={article._id || article.slug}>
-                        <div
+                        <Link
+                            to={link}
                             className="cursor-pointer w-full grid grid-cols-4 justify-between gap-1"
-                            onClick={() => navigate(link)}
                         >
                             <div className="col-span-3 min-w-0 flex flex-col justify-start">
                                 <h3 className="title text-[#1A1E47] font-bold text-xl/6 mb-2">
                                     {article.title}
                                 </h3>
                                 <h6 className="text-nique-blue text-sm">
-                                    <AuthorByline article={article} />
+                                    <AuthorByline content={article} />
                                 </h6>
                             </div>
                             {image && (
@@ -48,7 +47,7 @@ function SideArticle({
                                     className={`${aspectRatio ? aspectRatio : "aspect-square"} w-full rounded-md object-cover col-span-1`}
                                 />
                             )}
-                        </div>
+                        </Link>
                         {hasDesc && (
                             <p
                                 className="text-[#1A1E47] text-sm overflow-hidden"
