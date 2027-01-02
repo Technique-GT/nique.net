@@ -3,7 +3,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "#app";
 import User from "../src/models/User";
-import { testEnv } from "./setup";
+import { JWT_SIGNING_SECRET } from "./setup";
 
 const app = createApp();
 
@@ -13,7 +13,7 @@ const generateToken = (payload: {
     name: string;
     isAdmin: boolean;
 }) => {
-    return jwt.sign(payload, testEnv.JWT_SIGNING_SECRET, {
+    return jwt.sign(payload, JWT_SIGNING_SECRET, {
         expiresIn: "1h",
     });
 };

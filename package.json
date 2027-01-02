@@ -21,18 +21,20 @@
         "dev:api": "npm run dev --workspace backend",
         "dev": "concurrently --kill-others --names backend,frontend,dashboard \"npm run dev:api\" \"npm run dev:web\" \"npm run dev:dash\"",
         "staging": "infisical secrets-manager run --env=local-staging -- npm run dev",
-        "test": "npm run test --workspaces --if-present"
+        "test": "vitest run --config vitest.config.mts"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.12",
         "@infisical/cli": "^0.46.4",
         "concurrently": "^10.1.0",
-        "knip": "^6.57.0"
+        "knip": "^6.57.0",
+        "vitest": "^5.1.2"
     },
     "allowScripts": {
         "canvas@3.2.1": true,
         "@swc/core@1.16.31": true,
         "esbuild@0.28.2": true,
-        "@infisical/cli@0.46.4": true
+        "@infisical/cli@0.46.4": true,
+        "mongodb-memory-server@12.1.0": true
     }
 }

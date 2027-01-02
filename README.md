@@ -135,11 +135,11 @@ Run these checks from the repository root before committing changes. They match 
 ```sh
 npx biome check   # Biome lint, formatting, and import checks
 npx knip    # Find unused files, exports, and dependencies
-npm test        # Run backend API tests
+npm test        # Run all backend, dashboard, and frontend Vitest tests
 npm run build   # Type-check and build backend, frontend, and dashboard
 ```
 
-`npm test` uses the test-specific settings in [`backend/tests/setup.ts`](backend/tests/setup.ts); it does not require the root `.env`. `ATLAS_URI` defaults to `mongodb://mongodb:27017/`, `MONGO_DB_NAME` to `test`, and `JWT_SIGNING_SECRET` to a local-only value. Override these through the test process environment when needed, and point `ATLAS_URI` only at a local/test MongoDB instance—never staging or production.
+See [docs/testing.md](docs/testing.md) for workspace-specific test commands, test locations, and backend test database setup.
 
 If `npx biome check` reports formatting issues, `npx biome check:fix` applies safe automatic fixes. Review the resulting changes before committing. `npx biome check:unsafe` enables additional potentially unsafe fixes and should only be used deliberately.
 

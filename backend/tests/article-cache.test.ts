@@ -10,7 +10,7 @@ import Tag from "../src/models/Tag";
 import User from "../src/models/User";
 import { CloudflareCacheService } from "../src/services/cloudflare-cache.service";
 import * as r2Utils from "../src/utils/r2";
-import { testEnv } from "./setup";
+import { JWT_SIGNING_SECRET } from "./setup";
 
 const app = createApp();
 
@@ -19,7 +19,7 @@ const generateToken = (payload: {
     name: string;
     isAdmin: boolean;
 }) => {
-    return jwt.sign(payload, testEnv.JWT_SIGNING_SECRET, {
+    return jwt.sign(payload, JWT_SIGNING_SECRET, {
         expiresIn: "1h",
     });
 };

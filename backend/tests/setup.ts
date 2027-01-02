@@ -1,23 +1,21 @@
+import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { afterAll, beforeAll } from "vitest";
-import { z } from "zod";
 
-const testEnvSchema = z.object({
-    ATLAS_URI: z.string().default("mongodb://mongodb:27017/"),
-    MONGO_DB_NAME: z.string().default("test"),
-    JWT_SIGNING_SECRET: z.string().default("local-only-jwt-secret"),
-});
+export const JWT_SIGNING_SECRET: string = "local-only-jwt-secret";
 
-/** Test database and authentication settings parsed from the process environment. */
-export const testEnv = testEnvSchema.parse(process.env);
+let mongoServer: MongoMemoryServer;
 
 beforeAll(async () => {
-    // Connect to test database
-    await mongoose.connect(testEnv.ATLAS_URI, {
-        dbName: testEnv.MONGO_DB_NAME,
+    mongoServer = await MongoMemoryServer.create({
+        binary: { os: { os: "linux", dist: "ubuntu" } },
+    });
+    await mongoose.connect(mongoServer.getUri(), {
+        dbName: "test",
     });
 });
 
 afterAll(async () => {
     await mongoose.disconnect();
+    await mongoServer.stop();
 });

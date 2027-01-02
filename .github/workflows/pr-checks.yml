@@ -1,6 +1,4 @@
 # Validates pull requests targeting main or staging (and supports manual runs).
-# Runs repository checks, backend tests, and builds for the backend and both
-# frontends.
 name: PR Checks
 
 on:
@@ -19,10 +17,6 @@ jobs:
     pr-gate:
         name: PR Gate
         runs-on: ubuntu-latest
-        env:
-            NODE_ENV: test
-            ATLAS_URI: ${{ secrets.ATLAS_URI }}
-            MONGO_DB_NAME: test
         timeout-minutes: 25
 
         steps:
@@ -55,6 +49,14 @@ jobs:
                   node-version: 22
                   cache: npm
 
+            - name: Cache MongoDB binaries
+              uses: actions/cache@v4
+              with:
+                  path: ${{ runner.temp }}/mongodb-binaries
+                  key: mongodb-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'backend/tests/setup.ts') }}
+                  restore-keys: |
+                      mongodb-${{ runner.os }}-${{ runner.arch }}-
+
             - name: Install Dependencies
               run: npm ci
 
@@ -64,7 +66,9 @@ jobs:
             - name: Knip
               run: npx knip
 
-            - name: Backend Test
+            - name: Test
+              env:
+                  MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/mongodb-binaries
               run: npm run test
 
             - name: Build

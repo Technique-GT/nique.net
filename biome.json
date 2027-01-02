@@ -4,6 +4,7 @@
         "includes": [
             "**/*",
             "!package-lock.json",
+            "!**/routeTree.gen.ts",
             "!.devcontainer/devcontainer-lock.json",
             "!backend/src/utils/cache-tags.ts",
             "!dashboard/public/images/favicon.svg",
@@ -25,7 +26,6 @@
             "!dashboard/src/features/dashboard/index.tsx",
             "!dashboard/src/features/stats-moderation/analytics.tsx",
             "!dashboard/src/features/stats-moderation/slivers.tsx",
-            "!dashboard/src/routeTree.gen.ts",
             "!frontend/public/nique.svg",
             "!frontend/src/components/Collage.tsx",
             "!frontend/src/components/HomeSkeleton.tsx",
