@@ -18,8 +18,8 @@ const mongoDbName = process.env.MONGO_DB_NAME
     ? process.env.MONGO_DB_NAME
     : "nique_dev";
 
-export const defaultValidationLevel = "warning";
-export const defaultValidationAction = "moderate";
+export const defaultValidationLevel = "moderate";
+export const defaultValidationAction = "warn";
 
 /**
  * Checks whether a value is a non-array object.
