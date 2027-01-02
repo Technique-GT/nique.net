@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { feedQuerySchema } from "../src/schemas/article.feed.schema";
-import {
-    createArticleBodySchema,
-    updateArticleBodySchema,
-} from "../src/schemas/article.mutate.schema";
-import {
-    listArticlesQuerySchema,
-    publishedArticlesQuerySchema,
-} from "../src/schemas/article.query.schema";
 import { listCommentsQuerySchema } from "../src/schemas/comment.admin.query.schema";
 import { createCommentBodySchema } from "../src/schemas/comment.schema";
+import {
+    createArticleBodySchema,
+    createComicBodySchema,
+    updateArticleBodySchema,
+    updateComicBodySchema,
+    updateComicStatusBodySchema,
+} from "../src/schemas/content.mutate.schema";
+import {
+    contentPaginationQuerySchema,
+    listArticlesQuerySchema,
+    listComicsQuerySchema,
+    publishedArticlesQuerySchema,
+    publishedComicsQuerySchema,
+} from "../src/schemas/content.query.schema";
 import {
     createUserBodySchema,
     updateUserBodySchema,
@@ -306,6 +312,218 @@ describe("Zod Schemas", () => {
             });
 
             expect(result.success).toBe(true);
+        });
+    });
+
+    describe("Shared content schemas", () => {
+        const authorId = "65f0a305095c8b6a0b100001";
+        const secondAuthorId = "65f0a305095c8b6a0b100002";
+
+        it("applies the default pagination values", () => {
+            expect(contentPaginationQuerySchema.parse({})).toEqual({
+                page: 1,
+                limit: 20,
+            });
+        });
+
+        it.each([
+            { page: "0" },
+            { page: "-1" },
+            { page: "1.5" },
+            { page: "invalid" },
+            { limit: "0" },
+            { limit: "101" },
+            { limit: "invalid" },
+        ])("rejects invalid pagination: %j", (query) => {
+            expect(contentPaginationQuerySchema.safeParse(query).success).toBe(
+                false,
+            );
+        });
+
+        it("coerces valid pagination strings to numbers", () => {
+            expect(
+                contentPaginationQuerySchema.parse({
+                    page: "2",
+                    limit: "10",
+                }),
+            ).toEqual({
+                page: 2,
+                limit: 10,
+            });
+        });
+
+        it("preserves the default comic gallery page size", () => {
+            expect(publishedComicsQuerySchema.parse({})).toEqual({
+                page: 1,
+                limit: 24,
+            });
+        });
+
+        it("accepts an author filter for published comics", () => {
+            expect(publishedComicsQuerySchema.parse({ authorId })).toEqual({
+                page: 1,
+                limit: 24,
+                authorId,
+            });
+        });
+
+        it("rejects an invalid comic author filter", () => {
+            expect(
+                publishedComicsQuerySchema.safeParse({
+                    authorId: "invalid",
+                }).success,
+            ).toBe(false);
+        });
+
+        it("defaults the admin comic status filter to all", () => {
+            expect(listComicsQuerySchema.parse({})).toEqual({
+                page: 1,
+                limit: 20,
+                status: "all",
+            });
+        });
+
+        it.each([
+            { status: "invalid" },
+            { authorId: "invalid" },
+            { search: "a".repeat(201) },
+        ])("rejects invalid comic library filters: %j", (query) => {
+            expect(listComicsQuerySchema.safeParse(query).success).toBe(false);
+        });
+
+        it("accepts a comic draft without an image", () => {
+            expect(
+                createComicBodySchema.safeParse({
+                    title: "Test Comic",
+                }).success,
+            ).toBe(true);
+        });
+
+        it.each([
+            {},
+            { title: "" },
+            { title: "   " },
+            { title: 123 },
+            { title: "a".repeat(201) },
+        ])("rejects invalid comic titles: %j", (body) => {
+            expect(createComicBodySchema.safeParse(body).success).toBe(false);
+        });
+
+        it.each([
+            "",
+            "https://example.com/comic.webp",
+            "http://example.com/comic.png",
+        ])("accepts a valid comic image value: %s", (imageUrl) => {
+            expect(
+                createComicBodySchema.safeParse({
+                    title: "Test Comic",
+                    imageUrl,
+                }).success,
+            ).toBe(true);
+        });
+
+        it.each([
+            "javascript:alert(1)",
+            "file:///image.png",
+            "ftp://example.com/image.png",
+            "not-a-url",
+        ])("rejects invalid comic image URLs: %s", (imageUrl) => {
+            expect(
+                createComicBodySchema.safeParse({
+                    title: "Test Comic",
+                    imageUrl,
+                }).success,
+            ).toBe(false);
+        });
+
+        it("accepts an array of author IDs", () => {
+            const authors = [authorId, secondAuthorId];
+
+            expect(
+                createComicBodySchema.parse({
+                    title: "Test Comic",
+                    authors,
+                }).authors,
+            ).toEqual(authors);
+        });
+
+        it("accepts explicitly ordered author objects", () => {
+            const authors = [
+                { authorId, order: 1 },
+                { authorId: secondAuthorId, order: 0 },
+            ];
+
+            expect(
+                createComicBodySchema.parse({
+                    title: "Test Comic",
+                    authors,
+                }).authors,
+            ).toEqual(authors);
+        });
+
+        it("accepts both author formats for articles", () => {
+            const authors = [authorId, { authorId: secondAuthorId, order: 1 }];
+
+            expect(
+                createArticleBodySchema.parse({
+                    title: "Test Article",
+                    content: "<p>Test content</p>",
+                    categoryId: authorId,
+                    authors,
+                }).authors,
+            ).toEqual(authors);
+        });
+
+        it.each([
+            { authors: "invalid" },
+            { authors: ["invalid-id"] },
+            { authors: [{ order: 0 }] },
+            { authors: [{ authorId: "invalid" }] },
+            { authors: [{ authorId, order: -1 }] },
+            { authors: [{ authorId, order: 1.5 }] },
+            { authors: [{ authorId, order: "invalid" }] },
+        ])("rejects malformed authors: %j", (body) => {
+            expect(
+                createComicBodySchema.safeParse({
+                    title: "Test Comic",
+                    ...body,
+                }).success,
+            ).toBe(false);
+        });
+
+        it("accepts partial comic updates", () => {
+            expect(
+                updateComicBodySchema.safeParse({
+                    title: "Updated Comic",
+                }).success,
+            ).toBe(true);
+        });
+
+        it("allows clearing a comic draft image", () => {
+            expect(updateComicBodySchema.parse({ imageUrl: "" })).toEqual({
+                imageUrl: "",
+            });
+        });
+
+        it("accepts boolean publication status", () => {
+            expect(
+                updateComicStatusBodySchema.parse({ published: true }),
+            ).toEqual({ published: true });
+
+            expect(
+                updateComicStatusBodySchema.parse({ published: false }),
+            ).toEqual({ published: false });
+        });
+
+        it.each([
+            {},
+            { published: "true" },
+            { published: 1 },
+            { published: null },
+        ])("rejects invalid publication status: %j", (body) => {
+            expect(updateComicStatusBodySchema.safeParse(body).success).toBe(
+                false,
+            );
         });
     });
 });

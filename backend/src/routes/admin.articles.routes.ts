@@ -27,8 +27,8 @@ import {
     createArticleBodySchema,
     updateArticleBodySchema,
     updateArticleStatusBodySchema,
-} from "../schemas/article.mutate.schema";
-import { listArticlesQuerySchema } from "../schemas/article.query.schema";
+} from "../schemas/content.mutate.schema";
+import { listArticlesQuerySchema } from "../schemas/content.query.schema";
 import { idParamSchema } from "../schemas/params.schema";
 
 const router = Router();

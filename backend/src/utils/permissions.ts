@@ -19,6 +19,9 @@ export const canDeleteArticle = (user: any, article: IArticle) => {
     );
 };
 
-export const canPublishArticle = (user: any) => {
+/**
+ * Determines whether a user can publish content.
+ */
+export const canPublishContent = (user: { isAdmin?: boolean }) => {
     return !!user.isAdmin;
 };
