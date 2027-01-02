@@ -39,10 +39,6 @@ import {
     useUpdateCommentStatus,
 } from "@/hooks/use-queries";
 
-type CommentArticleRef = {
-    articleId?: string | { title?: string } | null;
-};
-
 /**
  * Displays comment statistics and a paginated moderation table
  * with search, filtering, approval, and deletion controls.
@@ -145,21 +141,6 @@ export default function CommentsManagement() {
         } catch (_error) {
             toast.error("Failed to delete comment");
         }
-    };
-
-    /**
-     * Retrieves the title of the article associated with a comment.
-     *
-     * @param comment - Comment containing an article reference.
-     * @returns The article title or a fallback if unavailable.
-     */
-    const getArticleTitle = (comment: CommentArticleRef) => {
-        if (comment.articleId && typeof comment.articleId === "object") {
-            return typeof comment.articleId.title === "string"
-                ? comment.articleId.title
-                : "Unknown article";
-        }
-        return "Unknown article";
     };
 
     /**
@@ -275,7 +256,7 @@ export default function CommentsManagement() {
                                     onChange={(e) =>
                                         setSearchTerm(e.target.value)
                                     }
-                                    placeholder="Search comments or users..."
+                                    placeholder="Search comments, users, or titles..."
                                     className="pl-10"
                                 />
                                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -317,7 +298,7 @@ export default function CommentsManagement() {
                                             Comment
                                         </TableHead>
                                         <TableHead className="hidden sm:table-cell sm:w-[24%] lg:w-[28%]">
-                                            Article
+                                            Content
                                         </TableHead>
                                         <TableHead className="w-[14%] sm:w-[12%]">
                                             Status
@@ -335,6 +316,11 @@ export default function CommentsManagement() {
                                         const isExpanded = expandedComments.has(
                                             comment._id,
                                         );
+                                        const associatedContent =
+                                            typeof comment.contentId ===
+                                            "object"
+                                                ? comment.contentId
+                                                : null;
                                         return (
                                             <Fragment key={comment._id}>
                                                 <TableRow>
@@ -378,13 +364,20 @@ export default function CommentsManagement() {
                                                             {comment.content}
                                                         </span>
                                                     </TableCell>
-                                                    <TableCell className="text-xs font-mono hidden sm:table-cell max-w-0">
+                                                    <TableCell className="text-xs hidden sm:table-cell max-w-0">
                                                         <span
-                                                            className={`block w-full ${isExpanded ? "whitespace-pre-wrap break-words" : "truncate"}`}
+                                                            className={`block w-full ${
+                                                                isExpanded
+                                                                    ? "whitespace-pre-wrap break-words"
+                                                                    : "truncate"
+                                                            }`}
                                                         >
-                                                            {getArticleTitle(
-                                                                comment,
-                                                            )}
+                                                            {associatedContent?.type ===
+                                                            "comic"
+                                                                ? "Comic: "
+                                                                : ""}
+                                                            {associatedContent?.title ||
+                                                                "Unknown content"}
                                                         </span>
                                                     </TableCell>
                                                     <TableCell>

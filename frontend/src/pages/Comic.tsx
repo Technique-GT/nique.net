@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import ContentComments from "../components/ContentComments";
 import ContentHeader from "../components/ContentHeader";
 import Navbar from "../components/Navbar";
 import Seo from "../components/Seo";
@@ -120,6 +121,11 @@ function ComicDetail({ slug }: { slug: string }) {
                         </p>
                     )}
                 </figure>
+                <ContentComments
+                    key={comic._id}
+                    contentId={comic._id}
+                    allowComments={comic.allowComments !== false}
+                />
             </main>
         </>
     );

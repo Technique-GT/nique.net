@@ -17,3 +17,7 @@ export const authorNameParamSchema = z.object({
 export const articleIdParamSchema = z.object({
     articleId: objectIdString,
 });
+
+export const contentIdParamSchema = z.object({
+    contentId: objectIdString,
+});

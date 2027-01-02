@@ -1,12 +1,21 @@
 import { z } from "zod";
 import { objectIdString } from "./objectId.schema";
 
-export const createCommentBodySchema = z.object({
-    articleId: objectIdString,
-    username: z.string().trim().min(1).optional(),
-    content: z.string().trim().min(1),
-    parentCommentId: objectIdString.optional(),
-});
+/**
+ * Validates a new comment or reply.
+ * Supports articleId for compatibility with existing article clients.
+ */
+export const createCommentBodySchema = z
+    .object({
+        contentId: objectIdString.optional(),
+        articleId: objectIdString.optional(),
+        username: z.string().trim().min(1).optional(),
+        content: z.string().trim().min(1).max(1000),
+        parentCommentId: objectIdString.optional(),
+    })
+    .refine((v) => Boolean(v.contentId) !== Boolean(v.articleId), {
+        message: "Provide either contentId or articleId",
+    });
 
 export const updateCommentBodySchema = z.object({
     content: z.string().trim().min(1).optional(),

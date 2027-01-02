@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import Article from "../models/Article";
 import Comment from "../models/Comment";
 import CommentReaction from "../models/CommentReaction";
+import Content from "../models/Content";
 import { safeErrorResponse, stripHtml } from "../utils/security";
 
 const toObjectId = (
@@ -23,10 +23,34 @@ const getDeviceId = (req: Request): string | null => {
 };
 
 /**
- * Creates a comment or reply for an article that allows comments.
+ * Finds an approved comment associated with published content.
+ * Used to validate public reaction requests.
+ */
+const findPublicComment = async (id: string | string[] | undefined) => {
+    const commentId = toObjectId(id);
+
+    if (!commentId) return null;
+
+    const comment = await Comment.findOne({
+        _id: commentId,
+        approved: true,
+    });
+
+    if (!comment) return null;
+
+    const targetContent = await Content.exists({
+        _id: comment.contentId,
+        published: true,
+    });
+
+    return targetContent ? comment : null;
+};
+
+/**
+ * Creates a comment or reply for published content that allows comments.
  * New comments require approval before appearing publicly.
  *
- * @param req - Request containing the comment and article details.
+ * @param req - Request containing the comment and content details.
  * @param res - Response containing the submitted comment or an error.
  */
 export const createComment = async (
@@ -39,13 +63,8 @@ export const createComment = async (
         // Sanitize comment content to prevent XSS
         const content = stripHtml(contentRaw.trim());
 
-        const articleIdRaw =
-            typeof req.body?.articleId === "string"
-                ? req.body.articleId
-                : typeof req.body?.article === "string"
-                  ? req.body.article
-                  : undefined;
-        const articleId = toObjectId(articleIdRaw);
+        const legacyArticleId = req.body?.articleId;
+        const contentId = toObjectId(req.body?.contentId ?? legacyArticleId);
 
         const parentCommentIdRaw =
             typeof req.body?.parentCommentId === "string"
@@ -68,27 +87,32 @@ export const createComment = async (
             return;
         }
 
-        if (!articleId) {
+        if (!contentId) {
             res.status(400).json({
                 success: false,
-                message: "Invalid article ID",
+                message: "Invalid content ID",
             });
             return;
         }
 
-        const article = await Article.findById(articleId);
-        if (!article) {
+        const targetContent = await Content.findOne({
+            _id: contentId,
+            published: true,
+            ...(legacyArticleId ? { type: "article" } : {}),
+        });
+
+        if (!targetContent) {
             res.status(404).json({
                 success: false,
-                message: "Article not found",
+                message: "Published content not found",
             });
             return;
         }
 
-        if (article.allowComments === false) {
+        if (targetContent.allowComments === false) {
             res.status(403).json({
                 success: false,
-                message: "Comments are disabled for this article",
+                message: "Comments are disabled for this content",
             });
             return;
         }
@@ -102,10 +126,10 @@ export const createComment = async (
                 });
                 return;
             }
-            if (String(parent.articleId) !== String(articleId)) {
+            if (String(parent.contentId) !== String(contentId)) {
                 res.status(400).json({
                     success: false,
-                    message: "Parent comment does not match article",
+                    message: "Parent comment does not match content",
                 });
                 return;
             }
@@ -119,7 +143,7 @@ export const createComment = async (
         }
 
         const comment = await Comment.create({
-            articleId,
+            contentId,
             ...(parentCommentId ? { parentCommentId } : {}),
             content,
             username,
@@ -132,51 +156,81 @@ export const createComment = async (
             success: true,
             message:
                 "Comment submitted successfully. It will appear after approval.",
-            data: comment,
+            data: {
+                ...comment.toObject(),
+                ...(legacyArticleId ? { articleId: contentId } : {}),
+            },
         });
     } catch (error: any) {
         res.status(500).json(safeErrorResponse("Server error", error));
     }
 };
 
-export const getCommentsByArticle = async (
+/**
+ * Retrieves approved comments and their replies for published content.
+ * Supports pagination and device-specific reaction information.
+ */
+export const getCommentsByContent = async (
     req: Request,
     res: Response,
 ): Promise<void> => {
     try {
-        const articleId =
-            (req.params as any).articleId ?? (req.query as any).articleId;
+        const legacyArticleId = req.params.articleId ?? req.query.articleId;
+
+        const rawContentId = req.params.contentId ?? legacyArticleId;
+
+        const contentId = toObjectId(
+            typeof rawContentId === "string" ? rawContentId : undefined,
+        );
+
         const {
-            status = "approved",
-            includeReplies = "true",
-            page = "1",
-            limit = "50",
-        } = req.query as any;
+            includeReplies = true,
+            page = 1,
+            limit = 50,
+        } = req.query as unknown as {
+            includeReplies?: boolean;
+            page?: number;
+            limit?: number;
+        };
+
         const deviceId = getDeviceId(req);
 
-        const articleObjectId = toObjectId(articleId);
-        if (!articleObjectId) {
+        if (!contentId) {
             res.status(400).json({
                 success: false,
-                message: "Invalid article ID",
+                message: "Invalid content ID",
             });
             return;
         }
 
-        const query: any = { articleId: articleObjectId };
+        const targetContent = await Content.exists({
+            _id: contentId,
+            published: true,
+            ...(legacyArticleId ? { type: "article" } : {}),
+        });
 
-        if (status === "approved") query.approved = true;
-        if (status === "pending") query.approved = false;
+        if (!targetContent) {
+            res.status(404).json({
+                success: false,
+                message: "Published content not found",
+            });
+            return;
+        }
 
-        if (includeReplies === "false") {
+        const query: any = {
+            contentId,
+            approved: true,
+        };
+
+        if (!includeReplies) {
             query.$or = [
                 { parentCommentId: { $exists: false } },
                 { parentCommentId: null },
             ];
         }
 
-        const pageNum = Math.max(parseInt(page as string, 10) || 1, 1);
-        const limitNum = Math.max(parseInt(limit as string, 10) || 50, 1);
+        const pageNum = page;
+        const limitNum = limit;
         const skip = (pageNum - 1) * limitNum;
 
         const [comments, total] = await Promise.all([
@@ -206,7 +260,12 @@ export const getCommentsByArticle = async (
 
         for (const c of comments) {
             const myReaction = reactionMap.get(String(c._id)) ?? null;
-            byId.set(String(c._id), { ...c, myReaction, replies: [] });
+            byId.set(String(c._id), {
+                ...c,
+                ...(legacyArticleId ? { articleId: c.contentId } : {}),
+                myReaction,
+                replies: [],
+            });
         }
 
         for (const c of comments) {
@@ -288,8 +347,8 @@ export const getCommentById = async (
 
 /**
  * Retrieves paginated comments for moderation, with optional
- * filtering by approval status and article.
- * Supports searching by content, username, and article title.
+ * filtering by approval status and associated content.
+ * Supports searching by comment text, username, and content title.
  *
  * @param req - Request containing pagination and search options.
  * @param res - Response containing comments and pagination metadata.
@@ -303,23 +362,37 @@ export const getAllComments = async (
             page = "1",
             limit = "50",
             approved,
+            contentId,
             articleId,
             search,
         } = req.query;
 
         const filter: any = {};
 
-        // If articleId is provided, filter by it (Plan.md Step 4: GET /api/comments?articleId=...)
-        if (typeof articleId === "string" && articleId.trim()) {
-            const articleObjectId = toObjectId(articleId);
-            if (!articleObjectId) {
+        const rawContentId = contentId ?? articleId;
+
+        if (typeof rawContentId === "string") {
+            const contentObjectId = toObjectId(rawContentId);
+
+            if (!contentObjectId) {
                 res.status(400).json({
                     success: false,
-                    message: "Invalid articleId",
+                    message: "Invalid content ID",
                 });
                 return;
             }
-            filter.articleId = articleObjectId;
+
+            filter.contentId = contentObjectId;
+
+            if (
+                articleId &&
+                !(await Content.exists({
+                    _id: contentObjectId,
+                    type: "article",
+                }))
+            ) {
+                filter.contentId = { $in: [] };
+            }
         }
 
         if (typeof approved === "boolean") {
@@ -335,7 +408,7 @@ export const getAllComments = async (
 
             const searchRegex = new RegExp(escapedSearch, "i");
 
-            const matchingArticles = await Article.find({
+            const matchingContent = await Content.find({
                 title: searchRegex,
             })
                 .select("_id")
@@ -345,8 +418,8 @@ export const getAllComments = async (
                 { content: searchRegex },
                 { username: searchRegex },
                 {
-                    articleId: {
-                        $in: matchingArticles.map((article) => article._id),
+                    contentId: {
+                        $in: matchingContent.map((item) => item._id),
                     },
                 },
             ];
@@ -358,7 +431,14 @@ export const getAllComments = async (
 
         const [comments, total] = await Promise.all([
             Comment.find(filter)
-                .populate("articleId", "title slug")
+                .populate<{
+                    contentId: {
+                        _id: mongoose.Types.ObjectId;
+                        title: string;
+                        slug: string;
+                        type: "article" | "comic";
+                    } | null;
+                }>("contentId", "title slug type")
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limitNum)
@@ -368,7 +448,12 @@ export const getAllComments = async (
 
         res.status(200).json({
             success: true,
-            data: comments,
+            data: comments.map((comment) => ({
+                ...comment,
+                ...(comment.contentId?.type === "article"
+                    ? { articleId: comment.contentId }
+                    : {}),
+            })),
             pagination: {
                 total,
                 page: pageNum,
@@ -563,16 +648,35 @@ export const updateCommentStatus = async (
     }
 };
 
-export const likeComment = async (
+/**
+ * Increments a reaction count for a publicly visible comment.
+ * Preserves compatibility with legacy reaction endpoints.
+ */
+const incrementCommentReaction = async (
     req: Request,
     res: Response,
+    field: "thumbsUp" | "thumbsDown",
 ): Promise<void> => {
     try {
-        const comment = await Comment.findByIdAndUpdate(
-            req.params.id,
-            { $inc: { thumbsUp: 1 } },
-            { new: true },
+        const targetComment = await findPublicComment(req.params.id);
+
+        if (!targetComment) {
+            res.status(404).json({
+                success: false,
+                message: "Comment not found",
+            });
+            return;
+        }
+
+        const comment = await Comment.findOneAndUpdate(
+            {
+                _id: targetComment._id,
+                approved: true,
+            },
+            { $inc: { [field]: 1 } },
+            { returnDocument: "after" },
         );
+
         if (!comment) {
             res.status(404).json({
                 success: false,
@@ -581,36 +685,29 @@ export const likeComment = async (
             return;
         }
 
-        res.status(200).json({ success: true, data: comment });
-    } catch (error: any) {
-        res.status(500).json(safeErrorResponse("Error liking comment", error));
+        res.status(200).json({
+            success: true,
+            data: comment,
+        });
+    } catch (error) {
+        res.status(500).json(
+            safeErrorResponse("Error updating comment reaction", error),
+        );
     }
+};
+
+export const likeComment = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    await incrementCommentReaction(req, res, "thumbsUp");
 };
 
 export const dislikeComment = async (
     req: Request,
     res: Response,
 ): Promise<void> => {
-    try {
-        const comment = await Comment.findByIdAndUpdate(
-            req.params.id,
-            { $inc: { thumbsDown: 1 } },
-            { new: true },
-        );
-        if (!comment) {
-            res.status(404).json({
-                success: false,
-                message: "Comment not found",
-            });
-            return;
-        }
-
-        res.status(200).json({ success: true, data: comment });
-    } catch (error: any) {
-        res.status(500).json(
-            safeErrorResponse("Error disliking comment", error),
-        );
-    }
+    await incrementCommentReaction(req, res, "thumbsDown");
 };
 
 /**
@@ -652,7 +749,7 @@ export const setCommentReaction = async (
             return;
         }
 
-        const targetComment = await Comment.findById(objectId);
+        const targetComment = await findPublicComment(req.params.id);
 
         if (!targetComment) {
             res.status(404).json({
