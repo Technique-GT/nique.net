@@ -1,0 +1,21 @@
+{
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["_id", "name", "slug"],
+        "additionalProperties": false,
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "__v": {
+                "bsonType": "int"
+            },
+            "name": {
+                "bsonType": "string"
+            },
+            "slug": {
+                "bsonType": "string"
+            }
+        }
+    }
+}

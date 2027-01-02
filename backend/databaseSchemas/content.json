@@ -1,0 +1,178 @@
+{
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": [
+            "_id",
+            "title",
+            "slug",
+            "authors",
+            "type",
+            "createdAt",
+            "updatedAt",
+            "publishedAt",
+            "published",
+            "viewCount",
+            "allowComments",
+            "isFeatured",
+            "isSticky",
+            "ownerId"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+            {
+                "oneOf": [
+                    {
+                        "properties": {
+                            "type": {
+                                "enum": ["article"]
+                            },
+                            "content": {
+                                "bsonType": "string"
+                            },
+                            "categoryId": {
+                                "bsonType": "objectId"
+                            },
+                            "subcategoryId": {
+                                "bsonType": "objectId"
+                            }
+                        },
+                        "required": ["content"]
+                    },
+                    {
+                        "properties": {
+                            "type": {
+                                "enum": ["comic"]
+                            },
+                            "categoryId": {
+                                "bsonType": "null"
+                            },
+                            "subcategoryId": {
+                                "bsonType": "null"
+                            }
+                        },
+                        "required": ["categoryId", "subcategoryId"]
+                    }
+                ]
+            },
+            {
+                "oneOf": [
+                    {
+                        "properties": {
+                            "type": {
+                                "enum": [false]
+                            },
+                            "publishedAt": {
+                                "bsonType": "null"
+                            }
+                        }
+                    },
+                    {
+                        "properties": {
+                            "published": {
+                                "enum": [true]
+                            },
+                            "publishedAt": {
+                                "bsonType": "date"
+                            }
+                        }
+                    }
+                ]
+            }
+        ],
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "__v": {
+                "bsonType": "int"
+            },
+            "title": {
+                "bsonType": "string"
+            },
+            "slug": {
+                "bsonType": "string"
+            },
+            "authors": {
+                "bsonType": "array",
+                "items": {
+                    "bsonType": "object",
+                    "properties": {
+                        "authorId": {
+                            "bsonType": "objectId"
+                        },
+                        "order": {
+                            "bsonType": "int"
+                        }
+                    },
+                    "required": ["authorId", "order"]
+                }
+            },
+            "type": {
+                "enum": ["article", "comic"]
+            },
+            "featuredMediaUrl": {
+                "bsonType": "string"
+            },
+            "youtubeVideoId": {
+                "bsonType": "null"
+            },
+            "imageCaption": {
+                "bsonType": "string"
+            },
+            "content": {
+                "bsonType": "string"
+            },
+            "editorState": {
+                "bsonType": "object"
+            },
+            "createdAt": {
+                "bsonType": ["date"]
+            },
+            "updatedAt": {
+                "bsonType": "date"
+            },
+            "publishedAt": {
+                "bsonType": ["date", "null"]
+            },
+            "published": {
+                "bsonType": "bool"
+            },
+            "categoryId": {
+                "bsonType": ["objectId", "null"]
+            },
+            "subcategoryId": {
+                "bsonType": ["objectId", "null"]
+            },
+            "viewCount": {
+                "bsonType": "int"
+            },
+            "allowComments": {
+                "bsonType": "bool"
+            },
+            "isFeatured": {
+                "bsonType": "bool"
+            },
+            "isSticky": {
+                "bsonType": "bool"
+            },
+            "ownerId": {
+                "bsonType": "objectId"
+            },
+            "tagIds": {
+                "bsonType": "array",
+                "items": {
+                    "bsonType": "objectId"
+                }
+            },
+            "reviewedAt": {
+                "bsonType": "date"
+            },
+            "reviewedBy": {
+                "bsonType": "objectId"
+            },
+            "reviewStatus": {
+                "bsonType": "string"
+            }
+        }
+    }
+}

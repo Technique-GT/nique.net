@@ -1,0 +1,52 @@
+{
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": [
+            "_id",
+            "approved",
+            "articleId",
+            "content",
+            "createdAt",
+            "thumbsDown",
+            "thumbsUp",
+            "updatedAt",
+            "username"
+        ],
+        "additionalProperties": false,
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "__v": {
+                "bsonType": "int"
+            },
+            "approved": {
+                "bsonType": "bool"
+            },
+            "articleId": {
+                "bsonType": "objectId"
+            },
+            "content": {
+                "bsonType": "string"
+            },
+            "createdAt": {
+                "bsonType": "date"
+            },
+            "parentCommentId": {
+                "bsonType": "objectId"
+            },
+            "thumbsDown": {
+                "bsonType": "int"
+            },
+            "thumbsUp": {
+                "bsonType": "int"
+            },
+            "updatedAt": {
+                "bsonType": "date"
+            },
+            "username": {
+                "bsonType": "string"
+            }
+        }
+    }
+}
