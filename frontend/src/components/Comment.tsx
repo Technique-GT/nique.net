@@ -19,7 +19,7 @@ interface CommentData {
 
 interface CommentProps extends CommentData {
     depth?: number;
-    articleId: string;
+    contentId: string;
     onReplySubmitted?: () => void;
 }
 
@@ -198,7 +198,7 @@ const Comment = (data: CommentProps) => {
         setReplySubmitting(true);
         setReplyError(null);
         try {
-            await commentService.createComment(data.articleId, {
+            await commentService.createComment(data.contentId, {
                 content: replyText.trim(),
                 username: replyName.trim() || "Anonymous",
                 parentCommentId: data.commentId,
@@ -293,6 +293,7 @@ const Comment = (data: CommentProps) => {
                         />
                         <textarea
                             value={replyText}
+                            maxLength={1000}
                             onChange={(event) =>
                                 setReplyText(event.target.value)
                             }
@@ -322,7 +323,7 @@ const Comment = (data: CommentProps) => {
                                 key={reply.commentId}
                                 {...reply}
                                 depth={depth + 1}
-                                articleId={data.articleId}
+                                contentId={data.contentId}
                                 onReplySubmitted={data.onReplySubmitted}
                             />
                         ))}

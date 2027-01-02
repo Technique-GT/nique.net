@@ -7,7 +7,7 @@ import {
     getAllComments,
     getCommentById,
     getCommentStats,
-    getCommentsByArticle,
+    getCommentsByContent,
     likeComment,
     setCommentReaction,
     updateComment,
@@ -21,14 +21,20 @@ import {
     validateQuery,
 } from "../middleware/validate.middleware";
 import { listCommentsQuerySchema } from "../schemas/comment.admin.query.schema";
-import { listCommentsQuerySchema as listCommentsByQuerySchema } from "../schemas/comment.list.query.schema";
-import { commentsByArticleQuerySchema } from "../schemas/comment.query.schema";
+import {
+    commentsByArticleQuerySchema,
+    commentsByContentQuerySchema,
+} from "../schemas/comment.query.schema";
 import {
     createCommentBodySchema,
     updateCommentBodySchema,
     updateCommentStatusBodySchema,
 } from "../schemas/comment.schema";
-import { articleIdParamSchema, idParamSchema } from "../schemas/params.schema";
+import {
+    articleIdParamSchema,
+    contentIdParamSchema,
+    idParamSchema,
+} from "../schemas/params.schema";
 
 const router = express.Router();
 
@@ -40,16 +46,26 @@ const router = express.Router();
 router.post("/", validateBody(createCommentBodySchema), createComment);
 
 // Get approved comments for an article (public)
+// Get approved comments for any published content.
+router.get(
+    "/content/:contentId",
+    validateParams(contentIdParamSchema),
+    validateQuery(commentsByContentQuerySchema),
+    getCommentsByContent,
+);
+
+// Preserve existing article comment endpoints.
 router.get(
     "/by-article",
-    validateQuery(listCommentsByQuerySchema),
-    getCommentsByArticle,
+    validateQuery(commentsByArticleQuerySchema),
+    getCommentsByContent,
 );
+
 router.get(
     "/article/:articleId",
     validateParams(articleIdParamSchema),
-    validateQuery(commentsByArticleQuerySchema),
-    getCommentsByArticle,
+    validateQuery(commentsByContentQuerySchema),
+    getCommentsByContent,
 );
 
 // Reaction endpoints (public - uses device ID for tracking)

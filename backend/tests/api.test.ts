@@ -3,6 +3,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "#app";
 import User from "../src/models/User";
+import { withPublishedArticle } from "./fixtures/content";
 import { testEnv } from "./setup";
 
 const app = createApp();
@@ -295,10 +296,10 @@ describe("Comments Endpoints", () => {
         });
     });
 
-    describe("GET /api/comments/by-article (public)", () => {
-        it("returns comments for article", async () => {
+    it("returns comments for article", async () => {
+        await withPublishedArticle(async (articleId) => {
             const res = await request(app).get(
-                "/api/comments/by-article?articleId=000000000000000000000000",
+                `/api/comments/by-article?articleId=${articleId}`,
             );
 
             expect(res.status).toBe(200);

@@ -2,15 +2,13 @@ import DOMPurify from "dompurify";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ArticleBlock from "../components/ArticleBlock";
-import Comment from "../components/Comment";
+import ContentComments from "../components/ContentComments";
 import ContentHeader from "../components/ContentHeader";
 import Navbar from "../components/Navbar";
 import Seo from "../components/Seo";
 import Spinner from "../components/Spinner";
-import SuccessTick from "../components/SuccessTick";
 import articleService from "../services/articleService";
-import commentService from "../services/commentService";
-import type { ArticleDocument, Comment as CommentType } from "../types/article";
+import type { ArticleDocument } from "../types/article";
 import {
     getArticleDescription,
     getArticleLink,
@@ -19,81 +17,6 @@ import {
 } from "../utils/articlePresentation";
 import { getContentAuthorEntries } from "../utils/contentPresentation";
 import { withMediaSessionRevalidation } from "../utils/mediaUrl";
-
-type DisplayComment = {
-    _id: string;
-    commentId: string;
-    content: string;
-    createdAt: string;
-    thumbsUp: number;
-    thumbsDown: number;
-    myReaction: "up" | "down" | null;
-    parentCommentId?: string;
-    username: string;
-    replies: DisplayComment[];
-};
-
-/**
- * Map API comment (backend shape) to display format.
- * backend uses `username` directly, not `author.name/avatar`.
- */
-const mapApiCommentToDisplay = (comment: CommentType): DisplayComment => {
-    return {
-        _id: comment._id,
-        commentId: comment._id,
-        content: comment.content,
-        createdAt:
-            typeof comment.createdAt === "string"
-                ? comment.createdAt
-                : String(comment.createdAt),
-        thumbsUp: comment.thumbsUp ?? 0,
-        thumbsDown: comment.thumbsDown ?? 0,
-        myReaction: comment.myReaction ?? null,
-        parentCommentId: comment.parentCommentId,
-        username: comment.username || "Anonymous",
-        replies: (comment.replies || []).map(mapApiCommentToDisplay),
-    };
-};
-
-const sortRepliesByOldest = (list: DisplayComment[]): DisplayComment[] => {
-    const mapped = list.map((comment) => ({
-        ...comment,
-        replies: sortRepliesByOldest(comment.replies || []),
-    }));
-    return mapped.sort(
-        (a, b) =>
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-    );
-};
-
-const sortComments = (
-    list: DisplayComment[],
-    sortMode: "Best" | "Newest" | "Oldest",
-): DisplayComment[] => {
-    const withSortedReplies = list.map((comment) => ({
-        ...comment,
-        replies: sortRepliesByOldest(comment.replies || []),
-    }));
-
-    switch (sortMode) {
-        case "Oldest":
-            return [...withSortedReplies].sort(
-                (a, b) =>
-                    new Date(a.createdAt).getTime() -
-                    new Date(b.createdAt).getTime(),
-            );
-        case "Newest":
-            return [...withSortedReplies].sort(
-                (a, b) =>
-                    new Date(b.createdAt).getTime() -
-                    new Date(a.createdAt).getTime(),
-            );
-        default:
-            return [...withSortedReplies].sort(
-                (a, b) => (b.thumbsUp || 0) - (a.thumbsUp || 0),
-            );
-    }
-};
 
 export default function Article() {
     const { id, slug, category } = useParams();
@@ -109,25 +32,7 @@ export default function Article() {
     const [relatedArticles, setRelatedArticles] = useState<ArticleDocument[]>(
         [],
     );
-    const [comments, setComments] = useState<DisplayComment[]>([]);
-    const [numCommentsToView, setNumCommentsToView] = useState(5);
-    const [commentsSortBy, setCommentsSort] = useState<
-        "Best" | "Newest" | "Oldest"
-    >("Best");
-
-    const [newCommentName, setNewCommentName] = useState("");
-    const [newCommentText, setNewCommentText] = useState("");
-    const [isSubmittingComment, setIsSubmittingComment] = useState(false);
-    const [showSubmitMessage, setShowSubmitMessage] = useState(false);
-    const [commentSubmitError, setCommentSubmitError] = useState<string | null>(
-        null,
-    );
     const lastTrackedArticleId = useRef<string | null>(null);
-    const commentsSortRef = useRef(commentsSortBy);
-
-    useEffect(() => {
-        commentsSortRef.current = commentsSortBy;
-    }, [commentsSortBy]);
 
     useEffect(() => {
         if (!normalizedId && !slug) return;
@@ -138,7 +43,6 @@ export default function Article() {
                 setIsLoading(true);
                 setArticle(null);
                 setRelatedArticles([]);
-                setComments([]);
                 let fetchedArticle: ArticleDocument;
 
                 if (slug) {
@@ -209,29 +113,6 @@ export default function Article() {
                 } else {
                     setRelatedArticles([]);
                 }
-
-                if (fetchedArticle.allowComments) {
-                    try {
-                        const fetchedComments =
-                            await commentService.fetchCommentsByArticle(
-                                fetchedArticle._id, // use the real ID from the fetched article
-                                controller.signal,
-                            );
-                        const mappedComments = fetchedComments.map(
-                            mapApiCommentToDisplay,
-                        );
-                        setComments(
-                            sortComments(
-                                mappedComments,
-                                commentsSortRef.current,
-                            ),
-                        );
-                    } catch {
-                        setComments([]);
-                    }
-                } else {
-                    setComments([]);
-                }
             } catch (err) {
                 if (
                     (err as { name?: string; code?: string })?.name ===
@@ -243,7 +124,6 @@ export default function Article() {
                 console.error("Failed to load article", err);
                 setArticle(null);
                 setRelatedArticles([]);
-                setComments([]);
             } finally {
                 if (!controller.signal.aborted) {
                     setIsLoading(false);
@@ -297,50 +177,6 @@ export default function Article() {
         if (!articleContent) return "";
         return DOMPurify.sanitize(articleContent);
     }, [articleContent]);
-
-    const handleSubmitComment = async () => {
-        const articleId = article?._id || normalizedId;
-        if (!articleId || !newCommentText.trim() || isSubmittingComment) {
-            return;
-        }
-
-        setIsSubmittingComment(true);
-        setCommentSubmitError(null);
-
-        try {
-            await commentService.createComment(articleId, {
-                content: newCommentText.trim(),
-                username: newCommentName.trim() || undefined,
-            });
-
-            // const displayComment = mapApiCommentToDisplay(createdComment);
-            // setComments((prev) => sortComments([displayComment, ...prev], commentsSortBy));
-            setShowSubmitMessage(true);
-            setTimeout(() => setShowSubmitMessage(false), 3000);
-            setNewCommentText("");
-            setNewCommentName("");
-        } catch (error) {
-            console.error("Error creating comment:", error);
-            setCommentSubmitError(
-                "Unable to submit your comment. Please try again.",
-            );
-        } finally {
-            setIsSubmittingComment(false);
-        }
-    };
-
-    useEffect(() => {
-        setNumCommentsToView(5);
-        setComments((prev) => sortComments(prev, commentsSortBy));
-    }, [commentsSortBy]);
-
-    const updateCommentsSort = () => {
-        setCommentsSort((prev) => {
-            if (prev === "Best") return "Newest";
-            if (prev === "Newest") return "Oldest";
-            return "Best";
-        });
-    };
 
     const featuredMediaNonce = useMemo(
         () =>
@@ -546,124 +382,11 @@ export default function Article() {
                 </section>
 
                 {/* Comments */}
-                <section className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-xl font-semibold text-nique-blue">
-                            Comments ({comments.length})
-                        </h3>
-                        <button
-                            type="button"
-                            onClick={updateCommentsSort}
-                            className="text-sm text-nique-blue underline"
-                        >
-                            Sort: {commentsSortBy}
-                        </button>
-                    </div>
-
-                    {article.allowComments ? (
-                        <>
-                            <div className="grid gap-4">
-                                {comments
-                                    .slice(0, numCommentsToView)
-                                    .map((com) => (
-                                        <Comment
-                                            key={com.commentId}
-                                            commentId={com.commentId}
-                                            username={com.username}
-                                            content={com.content}
-                                            createdAt={String(com.createdAt)}
-                                            thumbsDown={com.thumbsDown}
-                                            thumbsUp={com.thumbsUp}
-                                            myReaction={com.myReaction}
-                                            replies={com.replies}
-                                            articleId={article._id}
-                                            onReplySubmitted={() => {
-                                                setShowSubmitMessage(true);
-                                                setTimeout(
-                                                    () =>
-                                                        setShowSubmitMessage(
-                                                            false,
-                                                        ),
-                                                    3000,
-                                                );
-                                            }}
-                                        />
-                                    ))}
-                            </div>
-
-                            {numCommentsToView < comments.length && (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setNumCommentsToView((prev) => prev + 5)
-                                    }
-                                    className="text-sm text-nique-blue underline"
-                                >
-                                    Load more comments
-                                </button>
-                            )}
-
-                            <div className="space-y-2">
-                                <h4 className="text-lg font-semibold text-nique-blue">
-                                    Leave a comment
-                                </h4>
-                                <input
-                                    value={newCommentName}
-                                    onChange={(event) =>
-                                        setNewCommentName(event.target.value)
-                                    }
-                                    placeholder="Name"
-                                    className="w-full border border-nique-blue/40 rounded-md px-3 py-2"
-                                />
-                                <textarea
-                                    value={newCommentText}
-                                    onChange={(event) =>
-                                        setNewCommentText(event.target.value)
-                                    }
-                                    placeholder="Comment"
-                                    className="w-full border border-nique-blue/40 rounded-md px-3 py-2"
-                                    rows={4}
-                                />
-                                {commentSubmitError && (
-                                    <p className="text-sm text-red-600">
-                                        {commentSubmitError}
-                                    </p>
-                                )}
-                                <div className="flex flex-row">
-                                    <button
-                                        type="button"
-                                        onClick={handleSubmitComment}
-                                        disabled={
-                                            !newCommentText.trim() ||
-                                            isSubmittingComment
-                                        }
-                                        className="px-4 py-2 bg-nique-blue text-white rounded-md disabled:opacity-60 disabled:cursor-not-allowed"
-                                    >
-                                        <h4>
-                                            {isSubmittingComment
-                                                ? "Submitting..."
-                                                : "Submit"}
-                                        </h4>
-                                    </button>
-                                    {showSubmitMessage && (
-                                        <div className="flex flex-row submit-toast fixed top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 bg-gray-200/70 text-nique-blue backdrop-blur-xs py-2 px-4 gap-2 rounded-md items-center">
-                                            <SuccessTick className="text-nique-blue" />
-                                            <p>
-                                                Your comment has been submitted
-                                                and is awaiting approval. Check
-                                                back in a bit!
-                                            </p>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </>
-                    ) : (
-                        <p className="text-sm text-nique-blue">
-                            Comments are disabled for this article.
-                        </p>
-                    )}
-                </section>
+                <ContentComments
+                    key={article._id}
+                    contentId={article._id}
+                    allowComments={Boolean(article.allowComments)}
+                />
 
                 {/* Related Articles - fetches 4 published articles from the same category */}
                 {relatedArticles.length > 0 && (

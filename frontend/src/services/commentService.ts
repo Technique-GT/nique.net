@@ -1,51 +1,51 @@
-import type { Comment } from "../types/article";
+import type { Comment } from "../types/comment";
 import { getDeviceId } from "../utils/deviceId";
 import apiClient, { unwrap } from "./apiClient";
 
-// =============================================================================
-// Comment Endpoints (aligned with backend routes)
-// =============================================================================
-
 /**
- * Fetch comments for an article.
- * backend: GET /comments/article/:articleId
- * Returns approved comments by default, structured as a tree with `replies`.
+ * Retrieves approved comments and replies for published content.
  */
-const fetchCommentsByArticle = async (
-    articleId: string,
+const fetchCommentsByContent = async (
+    contentId: string,
     signal?: AbortSignal,
 ): Promise<Comment[]> => {
-    const response = await apiClient.get(`/comments/article/${articleId}`, {
-        signal,
-        headers: { "x-device-id": getDeviceId() },
-    });
+    const response = await apiClient.get(
+        `/comments/content/${encodeURIComponent(contentId)}`,
+        {
+            signal,
+            headers: { "x-device-id": getDeviceId() },
+        },
+    );
+
     return unwrap(response.data);
 };
 
 /**
- * Create a new comment on an article.
- * backend: POST /comments
- * Body: { articleId, content, username }
+ * Submits a comment or reply for moderation.
  */
 const createComment = async (
-    articleId: string,
-    payload: { content: string; username?: string; parentCommentId?: string },
+    contentId: string,
+    payload: {
+        content: string;
+        username?: string;
+        parentCommentId?: string;
+    },
 ): Promise<Comment> => {
     const body = {
-        articleId,
+        contentId,
         content: payload.content,
         username: payload.username || "Anonymous",
         ...(payload.parentCommentId
             ? { parentCommentId: payload.parentCommentId }
             : {}),
     };
+
     const response = await apiClient.post("/comments", body);
     return unwrap(response.data);
 };
 
 /**
- * Set comment reaction (persisted per device).
- * backend: PUT /comments/:id/reaction
+ * Sets or removes a device's reaction to a comment.
  */
 const setCommentReaction = async (
     commentId: string,
@@ -56,11 +56,12 @@ const setCommentReaction = async (
         { reaction, deviceId: getDeviceId() },
         { headers: { "x-device-id": getDeviceId() } },
     );
+
     return unwrap(response.data);
 };
 
 export default {
-    fetchCommentsByArticle,
+    fetchCommentsByContent,
     createComment,
     setCommentReaction,
 };

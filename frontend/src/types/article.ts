@@ -77,21 +77,6 @@ export interface ArticleDocument extends ContentDocument<User | string> {
 // Comment Types (aligned with backend)
 // =============================================================================
 
-export interface Comment {
-    _id: string;
-    articleId: string;
-    parentCommentId?: string;
-    content: string;
-    username: string;
-    thumbsUp: number;
-    thumbsDown: number;
-    myReaction?: "up" | "down" | null;
-    approved: boolean;
-    createdAt: Date | string;
-    updatedAt: Date | string;
-    replies?: Comment[];
-}
-
 export interface ArticleBlockProps {
     article: ArticleDocument;
     height?: string;

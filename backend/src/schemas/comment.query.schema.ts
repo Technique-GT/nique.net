@@ -1,11 +1,25 @@
 import { z } from "zod";
+import { objectIdString } from "./objectId.schema";
 
-export const commentsByArticleQuerySchema = z.object({
-    status: z.enum(["approved", "pending"]).optional().default("approved"),
+/**
+ * Validates public comment pagination and reply options.
+ * Only approved comments may be retrieved publicly.
+ */
+export const commentsByContentQuerySchema = z.object({
+    status: z.literal("approved").default("approved"),
     includeReplies: z
-        .union([z.literal("true"), z.literal("false")])
-        .optional()
-        .transform((v) => (v === undefined ? undefined : v === "true")),
+        .enum(["true", "false"])
+        .default("true")
+        .transform((v) => v === "true"),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(50),
 });
+
+/**
+ * Supports the existing article comment query endpoint.
+ */
+export const commentsByArticleQuerySchema = commentsByContentQuerySchema.extend(
+    {
+        articleId: objectIdString,
+    },
+);

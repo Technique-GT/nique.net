@@ -6,9 +6,19 @@ export type CommentStats = {
     pendingComments: number;
 };
 
+/**
+ * Associated content information returned by the moderation API.
+ */
+type CommentContentRef = {
+    _id: string;
+    title: string;
+    slug: string;
+    type: "article" | "comic";
+};
+
 export type Comment = {
     _id: string;
-    articleId: string;
+    contentId: string | CommentContentRef | null;
     parentCommentId?: string;
     content: string;
     username: string;
@@ -26,7 +36,7 @@ export type CommentsQuery = {
     page?: number;
     limit?: number;
     approved?: boolean;
-    articleId?: string;
+    contentId?: string;
     search?: string;
 };
 

@@ -1,7 +1,10 @@
 import mongoose, { type Document, Schema } from "mongoose";
 
+/**
+ * A comment or reply associated with any publishable content type.
+ */
 interface IComment extends Document {
-    articleId: mongoose.Types.ObjectId;
+    contentId: mongoose.Types.ObjectId;
     parentCommentId?: mongoose.Types.ObjectId;
     content: string;
     username: string;
@@ -14,9 +17,9 @@ interface IComment extends Document {
 
 const CommentSchema = new Schema<IComment>(
     {
-        articleId: {
+        contentId: {
             type: Schema.Types.ObjectId,
-            ref: "Article",
+            ref: "Content",
             required: true,
             index: true,
         },
@@ -57,6 +60,6 @@ const CommentSchema = new Schema<IComment>(
     },
 );
 
-CommentSchema.index({ articleId: 1, createdAt: 1 });
+CommentSchema.index({ contentId: 1, createdAt: 1 });
 
 export default mongoose.model<IComment>("Comment", CommentSchema);

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "#app";
 import RevokedToken from "../src/models/RevokedToken";
 import { hashToken } from "../src/utils/security";
+import { withPublishedArticle } from "./fixtures/content";
 import { testEnv } from "./setup";
 
 const app = createApp();
@@ -194,10 +195,13 @@ describe("Security: Authorization Boundary Tests", () => {
         });
 
         it("GET /api/comments/by-article is public", async () => {
-            const res = await request(app).get(
-                "/api/comments/by-article?articleId=000000000000000000000001",
-            );
-            expect(res.status).toBe(200);
+            await withPublishedArticle(async (articleId) => {
+                const res = await request(app).get(
+                    `/api/comments/by-article?articleId=${articleId}`,
+                );
+
+                expect(res.status).toBe(200);
+            });
         });
 
         it("GET /api/comments (admin list) returns 401 without auth", async () => {
