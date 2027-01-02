@@ -1,5 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+    useContentLibrary,
+    useContentPage,
+} from "@/features/content/content-library/useContentLibrary";
 import { useTaxonomy, useUsers } from "@/hooks/use-queries";
 import {
     type AdminArticlesQuery,
@@ -15,19 +19,6 @@ import type {
     PopulatedSubCategory,
     PopulatedTag,
 } from "./article";
-
-// Query key for articles
-const articlesQueryKey = (params: {
-    page: number;
-    limit: number;
-    search?: string;
-    status?: AdminArticlesQuery["status"];
-    categoryId?: string;
-    subcategoryId?: string;
-    isFeatured?: boolean;
-    isSticky?: boolean;
-    hideDrafts?: boolean;
-}) => ["admin-articles", params] as const;
 
 type StatusFilter = "all" | NonNullable<AdminArticlesQuery["status"]>;
 
@@ -86,11 +77,46 @@ const extractObjectId = (value: unknown): string => {
     return "";
 };
 
+/** Converts a backend user reference into an article author. */
+const transformAuthor = (
+    user: BackendUserRef | User | null | undefined,
+): PopulatedAuthor => {
+    if (!user)
+        return {
+            _id: "",
+            firstName: "",
+            lastName: "",
+            username: "",
+            email: "",
+            role: "",
+            status: "",
+        };
+
+    const fullName = typeof user.name === "string" ? user.name : "Unknown";
+
+    return {
+        _id: typeof user._id === "string" ? user._id : "",
+        firstName: fullName ? fullName.split(" ")[0] : "Unknown",
+        lastName: fullName ? fullName.split(" ").slice(1).join(" ") : "",
+        username: fullName || "Unknown",
+        email: "N/A",
+        role: user.isAdmin ? "admin" : "writer",
+        status: "active",
+    };
+};
+
 export const useArticles = () => {
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+    const {
+        currentPage,
+        setCurrentPage,
+        pageSize,
+        searchTerm,
+        setSearchTerm,
+        statusFilter,
+        setStatusFilter,
+        handlePageChange,
+        handlePageSizeChange,
+    } = useContentLibrary<StatusFilter>("all");
     const [categoryFilter, setCategoryFilter] = useState("all");
     const [subcategoryFilter, setSubcategoryFilter] = useState("all");
     const [showFeatured, setShowFeatured] = useState(false);
@@ -127,32 +153,6 @@ export const useArticles = () => {
             hideDrafts,
         ],
     );
-
-    // Helper to transform User to PopulatedAuthor
-    const transformAuthor = (
-        user: BackendUserRef | User | null | undefined,
-    ): PopulatedAuthor => {
-        if (!user)
-            return {
-                _id: "",
-                firstName: "",
-                lastName: "",
-                username: "",
-                email: "",
-                role: "",
-                status: "",
-            };
-        const fullName = typeof user.name === "string" ? user.name : "Unknown";
-        return {
-            _id: typeof user._id === "string" ? user._id : "",
-            firstName: fullName ? fullName.split(" ")[0] : "Unknown",
-            lastName: fullName ? fullName.split(" ").slice(1).join(" ") : "",
-            username: fullName || "Unknown",
-            email: "N/A",
-            role: user.isAdmin ? "admin" : "writer",
-            status: "active",
-        };
-    };
 
     // Helper function
     const transformArticleData = useCallback(
@@ -258,13 +258,12 @@ export const useArticles = () => {
     );
 
     // TanStack Query for articles (NOT persisted - large/fast-changing list)
-    const articlesQuery = useQuery({
-        queryKey: articlesQueryKey(queryParams),
-        queryFn: () => getAdminArticlesPage(queryParams),
-        staleTime: 15 * 1000, // 15 seconds
-        placeholderData: (previousData) => previousData, // Keep previous data while loading
-        // No meta.persist - this is a large, fast-changing list
-    });
+    const articlesQuery = useContentPage(
+        "admin-articles",
+        queryParams,
+        getAdminArticlesPage,
+        true,
+    );
 
     const rawArticles = articlesQuery.data?.data;
     const articles = useMemo(() => {
@@ -274,16 +273,16 @@ export const useArticles = () => {
     const pagination = articlesQuery.data?.pagination ?? null;
     const loading = articlesQuery.isLoading;
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset pagination when article filters change.
     useEffect(() => {
         setCurrentPage(1);
     }, [
-        searchTerm,
-        statusFilter,
         categoryFilter,
         subcategoryFilter,
         showFeatured,
         showSticky,
         hideDrafts,
+        setCurrentPage,
     ]);
 
     // Use centralized taxonomy hooks (PERSISTED)
@@ -353,33 +352,25 @@ export const useArticles = () => {
                 queryKey: ["admin-articles"],
             });
         },
-        [currentPage, queryClient],
+        [currentPage, queryClient, setCurrentPage],
     );
 
-    // Handle page change
-    const handlePageChange = (page: number) => {
-        setCurrentPage(page);
-    };
+    const handleStatusFilterChange = useCallback(
+        (value: string) => {
+            const allowed: StatusFilter[] = [
+                "all",
+                "published",
+                "draft",
+                "in_review",
+                "changes_requested",
+            ];
 
-    const handleStatusFilterChange = useCallback((value: string) => {
-        const allowed: StatusFilter[] = [
-            "all",
-            "published",
-            "draft",
-            "in_review",
-            "changes_requested",
-        ];
-
-        if (allowed.includes(value as StatusFilter)) {
-            setStatusFilter(value as StatusFilter);
-        }
-    }, []);
-
-    // Handle page size change
-    const handlePageSizeChange = (size: number) => {
-        setPageSize(size);
-        setCurrentPage(1); // Reset to first page when changing page size
-    };
+            if (allowed.includes(value as StatusFilter)) {
+                setStatusFilter(value as StatusFilter);
+            }
+        },
+        [setStatusFilter],
+    );
 
     // Use full taxonomy list for category filter so options aren't page-limited
     const availableCategories = useMemo(
@@ -407,6 +398,7 @@ export const useArticles = () => {
     );
 
     // Reset Subcategory filter to all subcategories on category change
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the subcategory when the selected category changes.
     useEffect(() => {
         setSubcategoryFilter("all");
     }, [categoryFilter]);

@@ -20,7 +20,7 @@ function RootComponent() {
         <>
             <NavigationProgress />
             <Outlet />
-            <Toaster duration={50000} />
+            <Toaster duration={3000} />
             {import.meta.env.MODE === "development" && (
                 <>
                     <ReactQueryDevtools buttonPosition="bottom-left" />

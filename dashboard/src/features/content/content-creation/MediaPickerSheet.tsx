@@ -27,6 +27,10 @@ type MediaPickerSheetProps = {
     disabled?: boolean;
 };
 
+/**
+ * Displays a searchable, paginated media library for selecting
+ * images in content editors.
+ */
 export function MediaPickerSheet({
     open,
     onOpenChange,
@@ -46,6 +50,7 @@ export function MediaPickerSheet({
         return () => window.clearTimeout(timer);
     }, [searchInput]);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset pagination when the search or picker visibility changes.
     useEffect(() => {
         setAutoPaginationTriggered(false);
     }, [searchQuery, open]);

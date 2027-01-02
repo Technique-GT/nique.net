@@ -1,9 +1,12 @@
 import { apiClient } from "@/lib/api-client";
+import {
+    type AdminContentQuery,
+    type BackendContent,
+    type PaginatedResponse,
+    parsePaginatedResponse,
+} from "./content";
 
-export type AdminArticlesQuery = {
-    page?: number;
-    limit?: number;
-    search?: string;
+export type AdminArticlesQuery = AdminContentQuery & {
     status?: "published" | "draft" | "in_review" | "changes_requested";
     categoryId?: string;
     subcategoryId?: string;
@@ -12,17 +15,11 @@ export type AdminArticlesQuery = {
     hideDrafts?: boolean;
 };
 
-export type BackendArticle = {
-    _id: string;
-    title: string;
-    slug: string;
+export type BackendArticle = BackendContent & {
+    type: "article";
     imageCaption?: string;
     featuredMediaUrl?: string;
     youtubeVideoId?: string | null;
-    published: boolean;
-    publishedAt: string | null;
-    createdAt: string;
-    updatedAt: string;
     viewCount?: number;
     categoryId?: { _id: string; name: string; slug: string } | string | null;
     reviewStatus?: "draft" | "in_review" | "changes_requested" | "published";
@@ -31,17 +28,7 @@ export type BackendArticle = {
     reviewNotes?: string;
 };
 
-export type Pagination = {
-    total: number;
-    page: number;
-    pages: number;
-    limit: number;
-};
-
-export type PaginatedResponse<T> = {
-    data: T[];
-    pagination?: Pagination;
-};
+export type { PaginatedResponse, Pagination } from "./content";
 
 export async function getAdminArticlesPage(
     query: AdminArticlesQuery = {},
@@ -70,27 +57,7 @@ export async function getAdminArticlesPage(
         },
     });
 
-    // After api-client unwrapping, paginated endpoints return the full envelope:
-    // { success: true, data: [...], pagination: {...} }
-    if (
-        res &&
-        typeof res === "object" &&
-        !Array.isArray(res) &&
-        "data" in (res as { data?: unknown; pagination?: unknown })
-    ) {
-        const r = res as { data?: unknown; pagination?: unknown };
-        return {
-            data: Array.isArray(r.data) ? (r.data as BackendArticle[]) : [],
-            pagination: r.pagination as Pagination | undefined,
-        };
-    }
-
-    // Non-paginated fallback (or if interceptor returned data directly)
-    if (Array.isArray(res)) {
-        return { data: res as BackendArticle[] };
-    }
-
-    return { data: [] };
+    return parsePaginatedResponse<BackendArticle>(res);
 }
 
 export async function getAdminArticlesAll(

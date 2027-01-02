@@ -1,17 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Main } from "@/components/layout/main";
-import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
     Select,
     SelectContent,
@@ -19,11 +11,12 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { ContentLibrary } from "@/features/content/content-library/ContentLibrary";
+import { DeleteContentDialog } from "@/features/content/content-library/DeleteContentDialog";
 import { queryKeys } from "@/hooks/use-queries";
 import { apiClient } from "@/lib/api-client";
 import { getAdminArticleById } from "@/services/articles";
 import { useAuthStore } from "@/stores/authStore";
-import { ArticleDialogs } from "./ArticleDialogs";
 import { ArticleTable } from "./ArticleTable";
 import type { Article } from "./article";
 import { useArticles } from "./useArticles";
@@ -69,10 +62,6 @@ export default function ArticleList() {
         setMessage,
         availableCategories,
         availableSubcategories,
-        categories,
-        subcategories,
-        tags,
-        authors,
         fetchArticles,
         getAuthorName,
         pagination,
@@ -85,6 +74,7 @@ export default function ArticleList() {
     // Dialog states
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [currentArticle, setCurrentArticle] = useState<Article | null>(null);
+    const [deletingArticle, setDeletingArticle] = useState(false);
 
     // Quick action states
     const [publishingArticle, setPublishingArticle] = useState<string | null>(
@@ -258,7 +248,9 @@ export default function ArticleList() {
     };
 
     const confirmDelete = async () => {
-        if (!currentArticle) return;
+        if (!currentArticle || deletingArticle) return;
+
+        setDeletingArticle(true);
 
         try {
             const result = await apiClient.delete<
@@ -286,36 +278,14 @@ export default function ArticleList() {
                 type: "error",
                 text: "Network error. Please try again.",
             });
+        } finally {
+            setDeletingArticle(false);
         }
     };
 
     // Navigation
     const handleNewArticle = async () => {
         navigate({ to: "/articles/new" });
-    };
-
-    // Helper functions
-    const getStatusVariant = (status: string) => {
-        switch (status) {
-            case "published":
-                return "success";
-            case "draft":
-                return "secondary";
-            case "in_review":
-                return "info";
-            case "changes_requested":
-                return "warning";
-            default:
-                return "outline";
-        }
-    };
-
-    const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
     };
 
     useEffect(() => {
@@ -331,204 +301,146 @@ export default function ArticleList() {
     }, [message, setMessage]);
 
     return (
-        <Main>
-            <PageHeader
+        <>
+            <ContentLibrary
                 title="Article Library"
                 description="Browse, search, and manage your content collection"
-                badge={
-                    !isAdmin ? (
-                        <Badge variant="destructive" className="text-xs">
-                            Limited edit access
-                        </Badge>
-                    ) : null
-                }
-                actions={
-                    <Button onClick={handleNewArticle}>
-                        <Plus className="w-4 h-4 mr-2" />
-                        New Article
-                    </Button>
-                }
-            />
+                contentName="Article"
+                cardTitle="Articles"
+                isAdmin={isAdmin}
+                onCreate={handleNewArticle}
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                statusFilter={statusFilter}
+                onStatusChange={handleStatusFilterChange}
+                additionalStatuses={[
+                    {
+                        value: "in_review",
+                        label: "In Review",
+                    },
+                    {
+                        value: "changes_requested",
+                        label: "Changes Requested",
+                    },
+                ]}
+                additionalFilters={
+                    <>
+                        {/* Category Filter */}
+                        <Select
+                            value={categoryFilter}
+                            onValueChange={setCategoryFilter}
+                        >
+                            <SelectTrigger className="w-full sm:w-40">
+                                <SelectValue placeholder="Filter by category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">
+                                    All Categories
+                                </SelectItem>
+                                {availableCategories.map((category) => (
+                                    <SelectItem
+                                        key={category._id}
+                                        value={category._id}
+                                    >
+                                        {category.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Articles</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-col gap-4 mb-6">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder="Search articles by title or author..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10"
+                        {/* Subcategory Filter */}
+                        <Select
+                            value={subcategoryFilter}
+                            onValueChange={setSubcategoryFilter}
+                        >
+                            <SelectTrigger className="w-full sm:w-40">
+                                <SelectValue placeholder="Filter by subcategory" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">
+                                    All Subcategories
+                                </SelectItem>
+                                {availableSubcategories.map((subcategory) => (
+                                    <SelectItem
+                                        key={subcategory._id}
+                                        value={subcategory._id}
+                                    >
+                                        {subcategory.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+
+                        {/* Featured Filter */}
+                        <div className="flex items-center space-x-2">
+                            <Checkbox
+                                id="show-featured"
+                                checked={showFeatured}
+                                onCheckedChange={(checked) =>
+                                    setShowFeatured(Boolean(checked))
+                                }
                             />
+                            <Label htmlFor="show-featured">Featured</Label>
                         </div>
-                        <div className="flex flex-wrap gap-2 sm:gap-4">
-                            {/* Status Filter */}
-                            <Select
-                                value={statusFilter}
-                                onValueChange={handleStatusFilterChange}
-                            >
-                                <SelectTrigger className="w-full sm:w-40">
-                                    <SelectValue placeholder="Filter by status" />
-                                </SelectTrigger>
 
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        All Status
-                                    </SelectItem>
-                                    <SelectItem value="published">
-                                        Published
-                                    </SelectItem>
-                                    <SelectItem value="draft">Draft</SelectItem>
-                                    <SelectItem value="in_review">
-                                        In Review
-                                    </SelectItem>
-                                    <SelectItem value="changes_requested">
-                                        Changes Requested
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-
-                            {/* Category Filter */}
-                            <Select
-                                value={categoryFilter}
-                                onValueChange={setCategoryFilter}
-                            >
-                                <SelectTrigger className="w-full sm:w-40">
-                                    <SelectValue placeholder="Filter by category" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        All Categories
-                                    </SelectItem>
-                                    {availableCategories.map((category) => (
-                                        <SelectItem
-                                            key={category._id}
-                                            value={category._id}
-                                        >
-                                            {category.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-
-                            {/* Subcategory Filter */}
-                            <Select
-                                value={subcategoryFilter}
-                                onValueChange={setSubcategoryFilter}
-                            >
-                                <SelectTrigger className="w-full sm:w-40">
-                                    <SelectValue placeholder="Filter by subcategory" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        All Subcategories
-                                    </SelectItem>
-                                    {availableSubcategories.map(
-                                        (subcategory) => (
-                                            <SelectItem
-                                                key={subcategory._id}
-                                                value={subcategory._id}
-                                            >
-                                                {subcategory.name}
-                                            </SelectItem>
-                                        ),
-                                    )}
-                                </SelectContent>
-                            </Select>
-
-                            {/* Featured Filter */}
-                            <div className="flex items-center space-x-2">
-                                <Checkbox
-                                    id="show-featured"
-                                    checked={showFeatured}
-                                    onCheckedChange={(checked) =>
-                                        setShowFeatured(Boolean(checked))
-                                    }
-                                />
-                                <Label htmlFor="show-featured">Featured</Label>
-                            </div>
-
-                            {/* Sticky Filter */}
-                            <div className="flex items-center space-x-2">
-                                <Checkbox
-                                    id="show-sticky"
-                                    checked={showSticky}
-                                    onCheckedChange={(checked) =>
-                                        setShowSticky(Boolean(checked))
-                                    }
-                                />
-                                <Label htmlFor="show-sticky">Sticky</Label>
-                            </div>
-
-                            {/* Draft Filter */}
-                            <div className="flex items-center space-x-2">
-                                <Checkbox
-                                    id="hide-drafts"
-                                    checked={hideDrafts}
-                                    onCheckedChange={(checked) =>
-                                        setHideDrafts(checked as boolean)
-                                    }
-                                />
-                                <Label htmlFor="hide-drafts">Hide Drafts</Label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <ArticleTable
-                        articles={articles}
-                        filteredArticles={filteredArticles}
-                        loading={loading}
-                        getAuthorName={getAuthorName}
-                        getStatusVariant={getStatusVariant}
-                        formatDate={formatDate}
-                        publishingArticle={publishingArticle}
-                        featuringArticle={featuringArticle}
-                        stickingArticle={stickingArticle}
-                        onQuickPublish={handleQuickPublish}
-                        onQuickFeature={handleQuickFeature}
-                        onQuickSticky={handleQuickSticky}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onNewArticle={handleNewArticle}
-                        isAdmin={isAdmin}
-                        currentUserId={currentUserId}
-                    />
-
-                    {pagination && pagination.pages > 0 && (
-                        <div className="mt-4">
-                            <PaginationControls
-                                currentPage={currentPage}
-                                totalPages={pagination.pages}
-                                pageSize={pageSize}
-                                totalRows={pagination.total}
-                                onPageChange={handlePageChange}
-                                onPageSizeChange={handlePageSizeChange}
+                        {/* Sticky Filter */}
+                        <div className="flex items-center space-x-2">
+                            <Checkbox
+                                id="show-sticky"
+                                checked={showSticky}
+                                onCheckedChange={(checked) =>
+                                    setShowSticky(Boolean(checked))
+                                }
                             />
+                            <Label htmlFor="show-sticky">Sticky</Label>
                         </div>
-                    )}
-                </CardContent>
-            </Card>
 
-            <ArticleDialogs
-                // Other dialogs
-                deleteDialogOpen={deleteDialogOpen}
-                setDeleteDialogOpen={setDeleteDialogOpen}
-                currentArticle={currentArticle}
-                // Data
-                categories={categories}
-                subcategories={subcategories}
-                tags={tags}
-                authors={authors}
-                // Functions
-                getAuthorName={getAuthorName}
-                getStatusVariant={getStatusVariant}
-                formatDate={formatDate}
-                confirmDelete={confirmDelete}
+                        {/* Draft Filter */}
+                        <div className="flex items-center space-x-2">
+                            <Checkbox
+                                id="hide-drafts"
+                                checked={hideDrafts}
+                                onCheckedChange={(checked) =>
+                                    setHideDrafts(Boolean(checked))
+                                }
+                            />
+                            <Label htmlFor="hide-drafts">Hide Drafts</Label>
+                        </div>
+                    </>
+                }
+                pagination={pagination}
+                currentPage={currentPage}
+                pageSize={pageSize}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+            >
+                <ArticleTable
+                    articles={articles}
+                    filteredArticles={filteredArticles}
+                    loading={loading}
+                    getAuthorName={getAuthorName}
+                    publishingArticle={publishingArticle}
+                    featuringArticle={featuringArticle}
+                    stickingArticle={stickingArticle}
+                    onQuickPublish={handleQuickPublish}
+                    onQuickFeature={handleQuickFeature}
+                    onQuickSticky={handleQuickSticky}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                    onNewArticle={handleNewArticle}
+                    isAdmin={isAdmin}
+                    currentUserId={currentUserId}
+                />
+            </ContentLibrary>
+
+            <DeleteContentDialog
+                open={deleteDialogOpen}
+                onOpenChange={setDeleteDialogOpen}
+                contentName="article"
+                title={currentArticle?.title}
+                deleting={deletingArticle}
+                onConfirm={confirmDelete}
             />
-        </Main>
+        </>
     );
 }

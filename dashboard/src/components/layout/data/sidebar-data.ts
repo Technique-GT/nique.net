@@ -43,7 +43,7 @@ export const sidebarData: SidebarData = {
             ],
         },
         {
-            title: "Articles",
+            title: "Content",
             items: [
                 {
                     title: "Content Management",
@@ -53,6 +53,11 @@ export const sidebarData: SidebarData = {
                             title: "Article Library",
                             url: "/articles",
                             icon: IconLibrary,
+                        },
+                        {
+                            title: "Comics Library",
+                            url: "/comics",
+                            icon: IconPhoto,
                         },
                         {
                             title: "Categories",

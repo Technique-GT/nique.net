@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { ContentType } from "@/services/content";
 
 export type MediaImage = {
     _id: string;
@@ -21,8 +22,10 @@ export type MediaImagesResponse = {
     };
 };
 
-export type MediaUsageArticle = {
+/** Content item referencing an image in the media library. */
+export type MediaUsageItem = {
     _id: string;
+    type: ContentType;
     title: string;
     slug: string;
     published: boolean;
@@ -31,9 +34,10 @@ export type MediaUsageArticle = {
 };
 
 export type MediaUsageResponse = {
-    data: MediaUsageArticle[];
+    data: MediaUsageItem[];
     pagination: {
         total: number;
+        comicCount: number;
         page: number;
         pages: number;
         limit: number;
@@ -89,6 +93,9 @@ export async function getMediaImages(params?: {
     };
 }
 
+/**
+ * Retrieves paginated content references for a media asset.
+ */
 export async function getMediaUsage(
     mediaId: string,
     params?: { page?: number; limit?: number },
@@ -102,35 +109,26 @@ export async function getMediaUsage(
         },
     });
 
+    const typed = res as unknown as Partial<MediaUsageResponse>;
+    const pagination = typed?.pagination;
+
     if (
-        res &&
-        typeof res === "object" &&
-        !Array.isArray(res) &&
-        "data" in (res as { data?: unknown; pagination?: unknown })
+        !Array.isArray(typed?.data) ||
+        !pagination ||
+        !Number.isInteger(pagination.total) ||
+        !Number.isInteger(pagination.comicCount) ||
+        !Number.isInteger(pagination.page) ||
+        !Number.isInteger(pagination.pages) ||
+        !Number.isInteger(pagination.limit) ||
+        pagination.comicCount < 0 ||
+        pagination.comicCount > pagination.total
     ) {
-        const typed = res as { data?: unknown; pagination?: unknown };
-        return {
-            data: Array.isArray(typed.data)
-                ? (typed.data as MediaUsageArticle[])
-                : [],
-            pagination:
-                (typed.pagination as MediaUsageResponse["pagination"]) ?? {
-                    total: 0,
-                    page: params?.page ?? 1,
-                    pages: 0,
-                    limit: params?.limit ?? 10,
-                },
-        };
+        throw new Error("Invalid media usage response");
     }
 
     return {
-        data: [],
-        pagination: {
-            total: 0,
-            page: params?.page ?? 1,
-            pages: 0,
-            limit: params?.limit ?? 10,
-        },
+        data: typed.data,
+        pagination,
     };
 }
 

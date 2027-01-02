@@ -337,6 +337,7 @@ export default function ArticleCreation() {
                         Failed to load taxonomy data. Please try again.
                     </p>
                     <button
+                        type="button"
                         onClick={() => window.location.reload()}
                         className="mt-2 px-3 py-1 border border-red-300 rounded text-sm hover:bg-red-100"
                     >

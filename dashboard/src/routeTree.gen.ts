@@ -25,6 +25,8 @@ import { Route as AuthenticatedArticlesListRouteImport } from './routes/_authent
 import { Route as AuthenticatedArticlesMediaRouteImport } from './routes/_authenticated/articles/media'
 import { Route as AuthenticatedArticlesNewRouteImport } from './routes/_authenticated/articles/new'
 import { Route as AuthenticatedArticlesTagsRouteImport } from './routes/_authenticated/articles/tags'
+import { Route as AuthenticatedComicsIndexRouteImport } from './routes/_authenticated/comics/index'
+import { Route as AuthenticatedComicsNewRouteImport } from './routes/_authenticated/comics/new'
 import { Route as AuthenticatedCommentsIndexRouteImport } from './routes/_authenticated/comments/index'
 import { Route as AuthenticatedDashIndexRouteImport } from './routes/_authenticated/dash/index'
 import { Route as AuthenticatedDocumentationIndexRouteImport } from './routes/_authenticated/documentation/index'
@@ -37,6 +39,7 @@ import { Route as AuthenticatedSpotifyIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedStatsIndexRouteImport } from './routes/_authenticated/stats/index'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedArticlesArticleIdEditRouteImport } from './routes/_authenticated/articles/$articleId/edit'
+import { Route as AuthenticatedComicsComicIdEditRouteImport } from './routes/_authenticated/comics/$comicId/edit'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -123,6 +126,17 @@ const AuthenticatedArticlesTagsRoute =
     path: '/articles/tags',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedComicsIndexRoute =
+  AuthenticatedComicsIndexRouteImport.update({
+    id: '/comics/',
+    path: '/comics/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedComicsNewRoute = AuthenticatedComicsNewRouteImport.update({
+  id: '/comics/new',
+  path: '/comics/new',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCommentsIndexRoute =
   AuthenticatedCommentsIndexRouteImport.update({
     id: '/comments/',
@@ -192,6 +206,12 @@ const AuthenticatedArticlesArticleIdEditRoute =
     path: '/articles/$articleId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedComicsComicIdEditRoute =
+  AuthenticatedComicsComicIdEditRouteImport.update({
+    id: '/comics/$comicId/edit',
+    path: '/comics/$comicId/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof UnauthenticatedIndexRoute
@@ -207,9 +227,11 @@ export interface FileRoutesByFullPath {
   '/articles/media': typeof AuthenticatedArticlesMediaRoute
   '/articles/new': typeof AuthenticatedArticlesNewRoute
   '/articles/tags': typeof AuthenticatedArticlesTagsRoute
+  '/comics/new': typeof AuthenticatedComicsNewRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/articles/': typeof AuthenticatedArticlesIndexRoute
+  '/comics/': typeof AuthenticatedComicsIndexRoute
   '/comments/': typeof AuthenticatedCommentsIndexRoute
   '/dash/': typeof AuthenticatedDashIndexRoute
   '/documentation/': typeof AuthenticatedDocumentationIndexRoute
@@ -220,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/stats/': typeof AuthenticatedStatsIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/articles/$articleId/edit': typeof AuthenticatedArticlesArticleIdEditRoute
+  '/comics/$comicId/edit': typeof AuthenticatedComicsComicIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof UnauthenticatedIndexRoute
@@ -234,9 +257,11 @@ export interface FileRoutesByTo {
   '/articles/media': typeof AuthenticatedArticlesMediaRoute
   '/articles/new': typeof AuthenticatedArticlesNewRoute
   '/articles/tags': typeof AuthenticatedArticlesTagsRoute
+  '/comics/new': typeof AuthenticatedComicsNewRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/articles': typeof AuthenticatedArticlesIndexRoute
+  '/comics': typeof AuthenticatedComicsIndexRoute
   '/comments': typeof AuthenticatedCommentsIndexRoute
   '/dash': typeof AuthenticatedDashIndexRoute
   '/documentation': typeof AuthenticatedDocumentationIndexRoute
@@ -247,6 +272,7 @@ export interface FileRoutesByTo {
   '/stats': typeof AuthenticatedStatsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/articles/$articleId/edit': typeof AuthenticatedArticlesArticleIdEditRoute
+  '/comics/$comicId/edit': typeof AuthenticatedComicsComicIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -265,9 +291,11 @@ export interface FileRoutesById {
   '/_authenticated/articles/media': typeof AuthenticatedArticlesMediaRoute
   '/_authenticated/articles/new': typeof AuthenticatedArticlesNewRoute
   '/_authenticated/articles/tags': typeof AuthenticatedArticlesTagsRoute
+  '/_authenticated/comics/new': typeof AuthenticatedComicsNewRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/articles/': typeof AuthenticatedArticlesIndexRoute
+  '/_authenticated/comics/': typeof AuthenticatedComicsIndexRoute
   '/_authenticated/comments/': typeof AuthenticatedCommentsIndexRoute
   '/_authenticated/dash/': typeof AuthenticatedDashIndexRoute
   '/_authenticated/documentation/': typeof AuthenticatedDocumentationIndexRoute
@@ -278,6 +306,7 @@ export interface FileRoutesById {
   '/_authenticated/stats/': typeof AuthenticatedStatsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/articles/$articleId/edit': typeof AuthenticatedArticlesArticleIdEditRoute
+  '/_authenticated/comics/$comicId/edit': typeof AuthenticatedComicsComicIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -295,9 +324,11 @@ export interface FileRouteTypes {
     | '/articles/media'
     | '/articles/new'
     | '/articles/tags'
+    | '/comics/new'
     | '/settings/appearance'
     | '/settings/profile'
     | '/articles/'
+    | '/comics/'
     | '/comments/'
     | '/dash/'
     | '/documentation/'
@@ -308,6 +339,7 @@ export interface FileRouteTypes {
     | '/stats/'
     | '/users/'
     | '/articles/$articleId/edit'
+    | '/comics/$comicId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -322,9 +354,11 @@ export interface FileRouteTypes {
     | '/articles/media'
     | '/articles/new'
     | '/articles/tags'
+    | '/comics/new'
     | '/settings/appearance'
     | '/settings/profile'
     | '/articles'
+    | '/comics'
     | '/comments'
     | '/dash'
     | '/documentation'
@@ -335,6 +369,7 @@ export interface FileRouteTypes {
     | '/stats'
     | '/users'
     | '/articles/$articleId/edit'
+    | '/comics/$comicId/edit'
   id:
     | '__root__'
     | '/_authenticated'
@@ -352,9 +387,11 @@ export interface FileRouteTypes {
     | '/_authenticated/articles/media'
     | '/_authenticated/articles/new'
     | '/_authenticated/articles/tags'
+    | '/_authenticated/comics/new'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/profile'
     | '/_authenticated/articles/'
+    | '/_authenticated/comics/'
     | '/_authenticated/comments/'
     | '/_authenticated/dash/'
     | '/_authenticated/documentation/'
@@ -365,6 +402,7 @@ export interface FileRouteTypes {
     | '/_authenticated/stats/'
     | '/_authenticated/users/'
     | '/_authenticated/articles/$articleId/edit'
+    | '/_authenticated/comics/$comicId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -492,6 +530,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedArticlesTagsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/comics/': {
+      id: '/_authenticated/comics/'
+      path: '/comics'
+      fullPath: '/comics/'
+      preLoaderRoute: typeof AuthenticatedComicsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/comics/new': {
+      id: '/_authenticated/comics/new'
+      path: '/comics/new'
+      fullPath: '/comics/new'
+      preLoaderRoute: typeof AuthenticatedComicsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/comments/': {
       id: '/_authenticated/comments/'
       path: '/comments'
@@ -576,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedArticlesArticleIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/comics/$comicId/edit': {
+      id: '/_authenticated/comics/$comicId/edit'
+      path: '/comics/$comicId/edit'
+      fullPath: '/comics/$comicId/edit'
+      preLoaderRoute: typeof AuthenticatedComicsComicIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -604,7 +663,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedArticlesMediaRoute: typeof AuthenticatedArticlesMediaRoute
   AuthenticatedArticlesNewRoute: typeof AuthenticatedArticlesNewRoute
   AuthenticatedArticlesTagsRoute: typeof AuthenticatedArticlesTagsRoute
+  AuthenticatedComicsNewRoute: typeof AuthenticatedComicsNewRoute
   AuthenticatedArticlesIndexRoute: typeof AuthenticatedArticlesIndexRoute
+  AuthenticatedComicsIndexRoute: typeof AuthenticatedComicsIndexRoute
   AuthenticatedCommentsIndexRoute: typeof AuthenticatedCommentsIndexRoute
   AuthenticatedDashIndexRoute: typeof AuthenticatedDashIndexRoute
   AuthenticatedDocumentationIndexRoute: typeof AuthenticatedDocumentationIndexRoute
@@ -614,6 +675,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStatsIndexRoute: typeof AuthenticatedStatsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedArticlesArticleIdEditRoute: typeof AuthenticatedArticlesArticleIdEditRoute
+  AuthenticatedComicsComicIdEditRoute: typeof AuthenticatedComicsComicIdEditRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -623,7 +685,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedArticlesMediaRoute: AuthenticatedArticlesMediaRoute,
   AuthenticatedArticlesNewRoute: AuthenticatedArticlesNewRoute,
   AuthenticatedArticlesTagsRoute: AuthenticatedArticlesTagsRoute,
+  AuthenticatedComicsNewRoute: AuthenticatedComicsNewRoute,
   AuthenticatedArticlesIndexRoute: AuthenticatedArticlesIndexRoute,
+  AuthenticatedComicsIndexRoute: AuthenticatedComicsIndexRoute,
   AuthenticatedCommentsIndexRoute: AuthenticatedCommentsIndexRoute,
   AuthenticatedDashIndexRoute: AuthenticatedDashIndexRoute,
   AuthenticatedDocumentationIndexRoute: AuthenticatedDocumentationIndexRoute,
@@ -634,6 +698,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedArticlesArticleIdEditRoute:
     AuthenticatedArticlesArticleIdEditRoute,
+  AuthenticatedComicsComicIdEditRoute: AuthenticatedComicsComicIdEditRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

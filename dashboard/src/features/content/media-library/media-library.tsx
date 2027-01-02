@@ -45,7 +45,8 @@ import {
     getMediaImages,
     getMediaUsage,
     type MediaImage,
-    type MediaUsageArticle,
+    type MediaUsageItem,
+    type MediaUsageResponse,
 } from "@/services/media";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -100,16 +101,26 @@ export default function MediaLibrary() {
     const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<MediaImage | null>(null);
-    const [usageArticles, setUsageArticles] = useState<MediaUsageArticle[]>([]);
-    const [usagePagination, setUsagePagination] = useState<{
-        total: number;
-        page: number;
-        pages: number;
-        limit: number;
-    } | null>(null);
+    const [usageItems, setUsageItems] = useState<MediaUsageItem[]>([]);
+    const [usagePagination, setUsagePagination] = useState<
+        MediaUsageResponse["pagination"] | null
+    >(null);
     const [usagePage, setUsagePage] = useState(1);
     const [usageLoading, setUsageLoading] = useState(false);
+    const [usageError, setUsageError] = useState(false);
+    const [usageRefresh, setUsageRefresh] = useState(0);
     const [deleteLoading, setDeleteLoading] = useState(false);
+
+    const hasComicUsage = (usagePagination?.comicCount ?? 0) > 0;
+
+    const canConfirmDelete =
+        canDeleteMedia &&
+        !!deleteTarget &&
+        !!usagePagination &&
+        !usageLoading &&
+        !usageError &&
+        !deleteLoading &&
+        !hasComicUsage;
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
@@ -159,82 +170,105 @@ export default function MediaLibrary() {
         }
     }, [images, selectedKey]);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: usageRefresh intentionally triggers a new usage request.
     useEffect(() => {
         if (!deleteDialogOpen || !deleteTarget) return;
 
+        let cancelled = false;
+
         const fetchUsage = async () => {
             setUsageLoading(true);
+            setUsageError(false);
+
             try {
                 const response = await getMediaUsage(deleteTarget._id, {
                     page: usagePage,
                     limit: USAGE_PAGE_LIMIT,
                 });
+
+                if (cancelled) return;
+
                 setUsagePagination(response.pagination);
-                setUsageArticles((prev) => {
+
+                setUsageItems((prev) => {
                     if (usagePage === 1) return response.data;
-                    const existing = new Set(
-                        prev.map((article) => article._id),
-                    );
+
+                    const existing = new Set(prev.map((item) => item._id));
+
                     const next = response.data.filter(
-                        (article) => !existing.has(article._id),
+                        (item) => !existing.has(item._id),
                     );
+
                     return [...prev, ...next];
                 });
-            } catch (_error) {
-                toast.error("Failed to load article usage for this image");
+            } catch {
+                if (cancelled) return;
+
+                setUsagePagination(null);
+                setUsageError(true);
+                toast.error("Failed to load usage for this image");
             } finally {
-                setUsageLoading(false);
+                if (!cancelled) setUsageLoading(false);
             }
         };
 
         void fetchUsage();
-    }, [deleteDialogOpen, deleteTarget, usagePage]);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [deleteDialogOpen, deleteTarget, usagePage, usageRefresh]);
 
     const openDeleteDialog = (image: MediaImage) => {
         setDeleteTarget(image);
-        setUsageArticles([]);
+        setUsageItems([]);
         setUsagePagination(null);
         setUsagePage(1);
+        setUsageError(false);
+        setUsageLoading(true);
         setDeleteDialogOpen(true);
     };
 
     const handleDeleteDialogChange = (open: boolean) => {
         setDeleteDialogOpen(open);
+
         if (!open) {
             setDeleteTarget(null);
-            setUsageArticles([]);
+            setUsageItems([]);
             setUsagePagination(null);
             setUsagePage(1);
+            setUsageError(false);
             setUsageLoading(false);
             setDeleteLoading(false);
         }
     };
 
     const handleConfirmDelete = async () => {
-        if (!deleteTarget) return;
+        if (!canConfirmDelete || !deleteTarget || !usagePagination) return;
 
         setDeleteLoading(true);
+
         try {
-            await deleteMedia(deleteTarget._id, { confirmInUse: true });
+            await deleteMedia(deleteTarget._id, {
+                confirmInUse: usagePagination.total > 0,
+            });
+
             toast.success("Image deleted successfully");
             handleDeleteDialogChange(false);
-            await queryClient.invalidateQueries({ queryKey: ["media-images"] });
+
+            await queryClient.invalidateQueries({
+                queryKey: ["media-images"],
+            });
         } catch (error: unknown) {
             if (error instanceof AxiosError && error.response?.status === 409) {
-                const body = error.response.data as {
-                    data?: MediaUsageArticle[];
-                    pagination?: {
-                        total: number;
-                        page: number;
-                        pages: number;
-                        limit: number;
-                    };
-                };
-                setUsageArticles(Array.isArray(body?.data) ? body.data : []);
-                setUsagePagination(body?.pagination ?? null);
+                setUsageItems([]);
+                setUsagePagination(null);
                 setUsagePage(1);
+                setUsageLoading(true);
+                setUsageRefresh((prev) => prev + 1);
+
                 toast.error(
-                    "Image is currently used by articles. Review references and confirm again.",
+                    "Image is currently in use. Review its references.",
                 );
             } else {
                 toast.error("Failed to delete image");
@@ -468,7 +502,9 @@ export default function MediaLibrary() {
 
             <AlertDialog
                 open={deleteDialogOpen}
-                onOpenChange={handleDeleteDialogChange}
+                onOpenChange={(open) => {
+                    if (!deleteLoading) handleDeleteDialogChange(open);
+                }}
             >
                 <AlertDialogContent className="max-w-2xl">
                     <AlertDialogHeader className="text-left">
@@ -486,54 +522,94 @@ export default function MediaLibrary() {
                                 {usageLoading ? (
                                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                         <Loader2 className="h-4 w-4 animate-spin" />
-                                        Checking article usage...
+                                        Checking image usage...
                                     </div>
-                                ) : usageArticles.length > 0 ? (
+                                ) : usageError ? (
                                     <div className="space-y-2">
-                                        <p className="text-sm font-medium text-destructive">
-                                            This image is currently referenced
-                                            by{" "}
-                                            {usagePagination?.total ??
-                                                usageArticles.length}{" "}
-                                            article(s).
+                                        <p className="text-sm text-destructive">
+                                            Unable to verify image usage.
                                         </p>
-                                        <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border p-2">
-                                            {usageArticles.map((article) => (
-                                                <div
-                                                    key={article._id}
-                                                    className="rounded-md border p-2"
-                                                >
-                                                    <p className="text-sm font-medium">
-                                                        {article.title}
-                                                    </p>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        /{article.slug}
-                                                    </p>
-                                                    <div className="mt-2 flex flex-wrap gap-2">
-                                                        <Badge
-                                                            variant={
-                                                                article.published
-                                                                    ? "default"
-                                                                    : "secondary"
-                                                            }
-                                                        >
-                                                            {article.published
-                                                                ? "Published"
-                                                                : "Unpublished"}
-                                                        </Badge>
-                                                        {article.reviewStatus && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setUsagePage(1);
+                                                setUsageItems([]);
+                                                setUsageLoading(true);
+                                                setUsageRefresh(
+                                                    (prev) => prev + 1,
+                                                );
+                                            }}
+                                        >
+                                            Retry
+                                        </Button>
+                                    </div>
+                                ) : usagePagination ? (
+                                    usagePagination.total > 0 ? (
+                                        <div className="space-y-2">
+                                            <p className="text-sm font-medium text-destructive">
+                                                This image is currently
+                                                referenced by{" "}
+                                                {usagePagination.total} content
+                                                item(s).
+                                            </p>
+
+                                            {hasComicUsage && (
+                                                <p className="text-sm font-medium text-destructive">
+                                                    This image cannot be deleted
+                                                    while it is referenced by a
+                                                    comic.
+                                                </p>
+                                            )}
+
+                                            <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border p-2">
+                                                {usageItems.map((item) => (
+                                                    <div
+                                                        key={item._id}
+                                                        className="rounded-md border p-2"
+                                                    >
+                                                        <p className="text-sm font-medium">
+                                                            {item.title}
+                                                        </p>
+
+                                                        <p className="text-xs text-muted-foreground">
+                                                            /{item.slug}
+                                                        </p>
+
+                                                        <div className="mt-2 flex flex-wrap gap-2">
                                                             <Badge variant="outline">
-                                                                {
-                                                                    article.reviewStatus
-                                                                }
+                                                                {item.type ===
+                                                                "comic"
+                                                                    ? "Comic"
+                                                                    : "Article"}
                                                             </Badge>
-                                                        )}
+
+                                                            <Badge
+                                                                variant={
+                                                                    item.published
+                                                                        ? "default"
+                                                                        : "secondary"
+                                                                }
+                                                            >
+                                                                {item.published
+                                                                    ? "Published"
+                                                                    : "Unpublished"}
+                                                            </Badge>
+
+                                                            {item.reviewStatus && (
+                                                                <Badge variant="outline">
+                                                                    {
+                                                                        item.reviewStatus
+                                                                    }
+                                                                </Badge>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        {usagePagination &&
-                                            usagePage <
+                                                ))}
+                                            </div>
+
+                                            {usagePage <
                                                 usagePagination.pages && (
                                                 <Button
                                                     type="button"
@@ -544,18 +620,22 @@ export default function MediaLibrary() {
                                                             (prev) => prev + 1,
                                                         )
                                                     }
-                                                    disabled={usageLoading}
+                                                    disabled={
+                                                        usageLoading ||
+                                                        deleteLoading
+                                                    }
                                                 >
                                                     Load more references
                                                 </Button>
                                             )}
-                                    </div>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground">
-                                        No articles currently reference this
-                                        image.
-                                    </p>
-                                )}
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground">
+                                            No articles or comics currently
+                                            reference this image.
+                                        </p>
+                                    )
+                                ) : null}
                             </div>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -567,7 +647,7 @@ export default function MediaLibrary() {
                             type="button"
                             variant="destructive"
                             onClick={() => void handleConfirmDelete()}
-                            disabled={deleteLoading || !deleteTarget}
+                            disabled={!canConfirmDelete}
                         >
                             {deleteLoading ? "Deleting..." : "Delete image"}
                         </Button>

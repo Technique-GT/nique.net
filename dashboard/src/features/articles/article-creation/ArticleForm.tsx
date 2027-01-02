@@ -9,16 +9,7 @@ import {
     IS_SUPERSCRIPT,
     IS_UNDERLINE,
 } from "lexical";
-import {
-    AlertCircle,
-    Check,
-    ChevronDown,
-    Image,
-    ImagePlus,
-    Info,
-    Search,
-    X,
-} from "lucide-react";
+import { AlertCircle, Check, ChevronDown, Image, Info, X } from "lucide-react";
 import {
     type FormEvent,
     type KeyboardEvent,
@@ -28,7 +19,6 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { Editor } from "@/components/blocks/editor-00/editor";
-import { MediaDropZone } from "@/components/media-drop-zone";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -67,11 +57,13 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { ContentAuthorPicker } from "@/features/content/content-creation/ContentAuthorPicker";
+import { ContentImageField } from "@/features/content/content-creation/ContentImageField";
+import { ContentTitleField } from "@/features/content/content-creation/ContentTitleField";
 import { apiClient } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { createAdminArticle } from "@/services/articles";
 import { useAuthStore } from "@/stores/authStore";
-import { MediaPickerSheet } from "./MediaPickerSheet";
 import type {
     Article,
     Author,
@@ -95,6 +87,7 @@ interface ArticleFormProps {
 }
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useContentAuthors } from "@/features/content/content-creation/useContentAuthors";
 import { queryKeys } from "@/hooks/use-queries";
 import { withMediaSessionRevalidation } from "@/lib/media-url";
 import { getMediaImages, type MediaImagesResponse } from "@/services/media";
@@ -102,8 +95,7 @@ import { getMediaImages, type MediaImagesResponse } from "@/services/media";
 const DEFAULT_TECH_TOWER_URL =
     "https://sites.gatech.edu/nique-photos/files/2026/01/tech-tower-image.jpeg";
 
-const DEFAULT_TECH_TOWER_CAPTION =
-    "Photo courtesy of Georgia Tech.";
+const DEFAULT_TECH_TOWER_CAPTION = "Photo courtesy of Georgia Tech.";
 const MEDIA_PICKER_PAGE_SIZE = 12;
 const MEDIA_PICKER_STALE_TIME_MS = 5 * 60 * 1000;
 const MEDIA_PICKER_GC_TIME_MS = 15 * 60 * 1000;
@@ -192,9 +184,20 @@ export default function ArticleForm({
 
     const featuredMediaPreviewUrl = useMemo(() => {
         const trimmed = featuredMediaUrl.trim();
-        return trimmed
-            ? withMediaSessionRevalidation(trimmed, mediaPreviewNonce)
-            : "";
+
+        if (!trimmed) return "";
+
+        try {
+            const parsed = new URL(trimmed, window.location.origin);
+
+            if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+                return "";
+            }
+
+            return withMediaSessionRevalidation(parsed.href, mediaPreviewNonce);
+        } catch {
+            return "";
+        }
     }, [featuredMediaUrl, mediaPreviewNonce]);
     const parsedYoutubeVideoId = parseYouTubeVideoInput(youtubeVideoInput);
 
@@ -203,6 +206,7 @@ export default function ArticleForm({
     const isLocked = reviewStatus === "in_review" && !isAdmin;
     const canManageAuthorsPerm = isAdmin || isOwner || !initialArticle?._id;
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the preview error when the image URL changes.
     useEffect(() => {
         setMediaPreviewFailed(false);
     }, [featuredMediaUrl]);
@@ -238,32 +242,6 @@ export default function ArticleForm({
     const canApproveAndPublish = isAdmin && reviewStatus === "in_review";
     const canAdminPublishDraft = isAdmin && reviewStatus === "draft";
     const canUnpublish = isAdmin && reviewStatus === "published";
-
-    const extractTextFromEditorState = (
-        editorState?: SerializedEditorState,
-    ): string => {
-        if (!editorState?.root?.children) return "";
-
-        const extractTextFromNode = (node: SerializedEditorNode): string => {
-            const lexicalNode = node as LexicalNode;
-
-            if (lexicalNode.type === "text") {
-                return lexicalNode.text || "";
-            }
-            if (lexicalNode.type === "linebreak") {
-                return "\n";
-            }
-            if (Array.isArray(lexicalNode.children)) {
-                return lexicalNode.children.map(extractTextFromNode).join("");
-            }
-            return "";
-        };
-
-        return editorState.root.children
-            .map(extractTextFromNode)
-            .join("")
-            .trim();
-    };
 
     // Sync state with initialArticle when it's loaded
     useEffect(() => {
@@ -619,40 +597,16 @@ export default function ArticleForm({
     const [editorResetKey, setEditorResetKey] = useState(0);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
-    // Search functionality
-    const [availableAuthors, setAvailableAuthors] = useState<Author[]>(
-        Array.isArray(authors) ? authors : [],
-    );
     const [availableTagOptions, setAvailableTagOptions] = useState<Tag[]>(
         Array.isArray(tags) ? tags : [],
     );
-    const [authorSearch, setAuthorSearch] = useState("");
-    const [showAuthorResults, setShowAuthorResults] = useState(false);
-    const [tagInput, setTagInput] = useState("");
-    const [isCreatingAuthor, setIsCreatingAuthor] = useState(false);
-    const [isCreatingTag, setIsCreatingTag] = useState(false);
 
-    useEffect(() => {
-        setAvailableAuthors(Array.isArray(authors) ? authors : []);
-    }, [authors]);
+    const [tagInput, setTagInput] = useState("");
+    const [isCreatingTag, setIsCreatingTag] = useState(false);
 
     useEffect(() => {
         setAvailableTagOptions(Array.isArray(tags) ? tags : []);
     }, [tags]);
-
-    const normalize = (value: string) => value.trim().toLowerCase();
-    const getAuthorFullName = (author: Author) =>
-        `${author.firstName || ""} ${author.lastName || ""}`.trim();
-    const hasExactAuthorMatch = (author: Author, searchTerm: string) => {
-        const term = normalize(searchTerm);
-        if (!term) return false;
-
-        return [
-            getAuthorFullName(author),
-            author.username || "",
-            author.email || "",
-        ].some((field) => normalize(field) === term);
-    };
 
     const getApiErrorMessage = (error: unknown, fallback: string) => {
         if (
@@ -697,30 +651,28 @@ export default function ArticleForm({
         };
     };
 
-    // Filter authors based on search
-    const filteredAuthors = useMemo(() => {
-        if (!authorSearch.trim()) return [];
-
-        const list = Array.isArray(availableAuthors) ? availableAuthors : [];
-        const searchTerm = authorSearch.toLowerCase();
-
-        return list.filter((author) => {
-            const firstName =
-                typeof author?.firstName === "string" ? author.firstName : "";
-            const lastName =
-                typeof author?.lastName === "string" ? author.lastName : "";
-            const username =
-                typeof author?.username === "string" ? author.username : "";
-            const email = typeof author?.email === "string" ? author.email : "";
-
-            return (
-                firstName.toLowerCase().includes(searchTerm) ||
-                lastName.toLowerCase().includes(searchTerm) ||
-                username.toLowerCase().includes(searchTerm) ||
-                email.toLowerCase().includes(searchTerm)
-            );
-        });
-    }, [authorSearch, availableAuthors]);
+    const {
+        authorSearch,
+        filteredAuthors,
+        showAuthorResults,
+        isCreatingAuthor,
+        handleAuthorSearch,
+        handleAuthorSelect,
+        handleAuthorRemove,
+        handleAuthorEnter,
+    } = useContentAuthors<Author>({
+        authors,
+        setSelectedAuthors,
+        canManage: !isLocked && canManageAuthorsPerm && !isSubmitting,
+        isAdmin,
+        getSearchFields: (author) => [
+            `${author.firstName || ""} ${author.lastName || ""}`.trim(),
+            author.username || "",
+            author.email || "",
+        ],
+        mapUserToAuthor,
+        onAuthorSelected: () => clearFieldError("authors"),
+    });
 
     const handleRequestReview = async () => {
         if (!initialArticle?._id) return;
@@ -981,82 +933,6 @@ export default function ArticleForm({
             clearFieldError("featuredMedia");
         }
         setMediaPickerOpen(false);
-    };
-
-    // Author selection functions
-    const handleAuthorSearch = (searchTerm: string) => {
-        setAuthorSearch(searchTerm);
-        setShowAuthorResults(searchTerm.length > 0);
-    };
-
-    const handleAuthorSelect = (author: Author) => {
-        if (!selectedAuthors.find((a) => a._id === author._id)) {
-            setSelectedAuthors((prev) => [...prev, author]);
-        }
-        setAuthorSearch("");
-        setShowAuthorResults(false);
-        if (formErrors.authors) {
-            clearFieldError("authors");
-        }
-    };
-
-    const handleAuthorEnter = async (e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key !== "Enter") return;
-        e.preventDefault();
-
-        const term = authorSearch.trim();
-        if (!term || isLocked || !canManageAuthorsPerm || isCreatingAuthor)
-            return;
-
-        const exactMatch = availableAuthors.find((author) =>
-            hasExactAuthorMatch(author, term),
-        );
-        if (exactMatch) {
-            handleAuthorSelect(exactMatch);
-            return;
-        }
-
-        if (filteredAuthors.length > 0) return;
-
-        if (!isAdmin) {
-            toast.error("Only admins can create new authors.");
-            return;
-        }
-
-        try {
-            setIsCreatingAuthor(true);
-            const createdUser = await apiClient.post("/users", {
-                name: term,
-                isAdmin: false,
-            });
-            const createdAuthor = mapUserToAuthor(createdUser);
-            if (!createdAuthor._id) {
-                toast.error("Failed to create author.");
-                return;
-            }
-
-            setAvailableAuthors((prev) =>
-                prev.some((author) => author._id === createdAuthor._id)
-                    ? prev
-                    : [...prev, createdAuthor],
-            );
-            handleAuthorSelect(createdAuthor);
-
-            await queryClient.invalidateQueries({ queryKey: ["users"] });
-            toast.success(`Author "${term}" created`);
-        } catch (error: unknown) {
-            const message = getApiErrorMessage(
-                error,
-                "Failed to create author.",
-            );
-            toast.error(message);
-        } finally {
-            setIsCreatingAuthor(false);
-        }
-    };
-
-    const handleAuthorRemove = (authorId: string) => {
-        setSelectedAuthors((prev) => prev.filter((a) => a._id !== authorId));
     };
 
     // Tag selection functions
@@ -1418,42 +1294,29 @@ export default function ArticleForm({
                                 </span>
                             </div>
                         )}
-                        <div className="space-y-2">
-                            <Label htmlFor="title" className="gap-0">
-                                Title<span className="text-destructive">*</span>
-                            </Label>
-                            <Input
-                                id="title"
-                                value={title}
-                                disabled={isLocked}
-                                onChange={(e) => {
-                                    const value = e.target.value;
-                                    setTitle(value);
-                                    if (formErrors.title && value.trim()) {
-                                        clearFieldError("title");
-                                    }
-                                }}
-                                placeholder="Enter article title"
-                                className={cn(
-                                    "text-8xl font-semibold",
-                                    formErrors.title &&
-                                        "border-destructive focus-visible:ring-destructive",
-                                )}
-                                aria-invalid={Boolean(formErrors.title)}
-                            />
-                            {formErrors.title && (
-                                <p className="text-xs text-destructive">
-                                    {formErrors.title}
-                                </p>
-                            )}
-                        </div>
+                        <ContentTitleField
+                            value={title}
+                            onChange={(value) => {
+                                setTitle(value);
+
+                                if (formErrors.title && value.trim()) {
+                                    clearFieldError("title");
+                                }
+                            }}
+                            placeholder="Enter article title"
+                            disabled={isLocked}
+                            error={formErrors.title}
+                        />
 
                         <div className="space-y-2">
                             <Label id="content-label" className="gap-0">
                                 Content
                                 <span className="text-destructive">*</span>
                             </Label>
-                            <div role="group" aria-labelledby="content-label">
+                            <fieldset
+                                aria-labelledby="content-label"
+                                className="min-w-0"
+                            >
                                 <Editor
                                     key={editorResetKey}
                                     editorSerializedState={content}
@@ -1478,7 +1341,7 @@ export default function ArticleForm({
                                         });
                                     }}
                                 />
-                            </div>
+                            </fieldset>
                             {formErrors.content && (
                                 <p className="text-xs text-destructive">
                                     {formErrors.content}
@@ -1511,13 +1374,25 @@ export default function ArticleForm({
                                                         caption: imageCaption,
                                                     });
 
-                                                    setFeaturedMediaUrl(DEFAULT_TECH_TOWER_URL);
-                                                    setImageCaption(DEFAULT_TECH_TOWER_CAPTION);
+                                                    setFeaturedMediaUrl(
+                                                        DEFAULT_TECH_TOWER_URL,
+                                                    );
+                                                    setImageCaption(
+                                                        DEFAULT_TECH_TOWER_CAPTION,
+                                                    );
                                                     setHideImage(false);
-                                                    clearFieldError("featuredMedia");
+                                                    clearFieldError(
+                                                        "featuredMedia",
+                                                    );
                                                 } else {
-                                                    setFeaturedMediaUrl(previousMedia?.url ?? "");
-                                                    setImageCaption(previousMedia?.caption ?? "");
+                                                    setFeaturedMediaUrl(
+                                                        previousMedia?.url ??
+                                                            "",
+                                                    );
+                                                    setImageCaption(
+                                                        previousMedia?.caption ??
+                                                            "",
+                                                    );
                                                     setPreviousMedia(null);
                                                 }
 
@@ -1529,90 +1404,38 @@ export default function ArticleForm({
                                         </Label>
                                     </div>
 
-                                    <MediaDropZone
-                                        onUpload={(url) => {
+                                    <ContentImageField
+                                        id="featured-media"
+                                        value={featuredMediaUrl}
+                                        placeholder="Paste featured media URL"
+                                        disabled={
+                                            isLocked || useDefaultTechTower
+                                        }
+                                        error={formErrors.featuredMedia}
+                                        onChange={(url) => {
                                             setFeaturedMediaUrl(url);
                                             setMediaPreviewFailed(false);
-                                            if (formErrors.featuredMedia)
+
+                                            if (
+                                                formErrors.featuredMedia &&
+                                                url.trim()
+                                            ) {
                                                 clearFieldError(
                                                     "featuredMedia",
                                                 );
+                                            }
                                         }}
-                                        disabled={isLocked || useDefaultTechTower}
-                                    />
-
-                                    <div className="relative flex items-center justify-center">
-                                        <div className="absolute inset-0 flex items-center">
-                                            <div className="w-full border-t border-muted" />
-                                        </div>
-                                        <span className="relative bg-background px-2 text-xs text-muted-foreground">
-                                            or
-                                        </span>
-                                    </div>
-
-                                    <div className="relative">
-                                        <Input
-                                            id="featured-media"
-                                            value={featuredMediaUrl}
-                                            disabled={isLocked || useDefaultTechTower}
-                                            onChange={(e) => {
-                                                const value = e.target.value;
-                                                setFeaturedMediaUrl(value);
-                                                setMediaPreviewFailed(false);
-                                                if (
-                                                    formErrors.featuredMedia &&
-                                                    value.trim()
-                                                ) {
-                                                    clearFieldError(
-                                                        "featuredMedia",
-                                                    );
-                                                }
-                                            }}
-                                            placeholder="Paste featured media URL"
-                                            className={cn(
-                                                "pr-11",
-                                                formErrors.featuredMedia &&
-                                                    "border-destructive focus-visible:ring-destructive",
-                                            )}
-                                            aria-invalid={Boolean(
-                                                formErrors.featuredMedia,
-                                            )}
-                                        />
-                                        <Button
-                                            type="button"
-                                            size="icon"
-                                            variant="ghost"
-                                            onMouseDown={(e) =>
-                                                e.preventDefault()
-                                            }
-                                            onMouseEnter={
-                                                handlePrefetchMediaPicker
-                                            }
-                                            onFocus={handlePrefetchMediaPicker}
-                                            onClick={
-                                                handleOpenMediaPickerFromIcon
-                                            }
-                                            disabled={isLocked || useDefaultTechTower}
-                                            className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
-                                            aria-label="Open media picker"
-                                        >
-                                            <ImagePlus className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-
-                                    {formErrors.featuredMedia && (
-                                        <p className="text-xs text-destructive">
-                                            {formErrors.featuredMedia}
-                                        </p>
-                                    )}
-
-                                    <MediaPickerSheet
-                                        open={mediaPickerOpen}
-                                        onOpenChange={
+                                        pickerOpen={mediaPickerOpen}
+                                        onPickerOpenChange={
                                             handleMediaPickerOpenChange
                                         }
-                                        onSelect={handleMediaPickerSelect}
-                                        disabled={isLocked || useDefaultTechTower}
+                                        onPickerSelect={handleMediaPickerSelect}
+                                        onOpenPicker={
+                                            handleOpenMediaPickerFromIcon
+                                        }
+                                        onPrefetchPicker={
+                                            handlePrefetchMediaPicker
+                                        }
                                     />
                                 </div>
 
@@ -1666,7 +1489,9 @@ export default function ArticleForm({
                                     <Input
                                         id="image-caption"
                                         value={imageCaption}
-                                        disabled={isLocked || useDefaultTechTower}
+                                        disabled={
+                                            isLocked || useDefaultTechTower
+                                        }
                                         onChange={(e) => {
                                             const value = e.target.value;
                                             setImageCaption(value);
@@ -1712,6 +1537,7 @@ export default function ArticleForm({
                                                     src={
                                                         featuredMediaPreviewUrl
                                                     }
+                                                    alt="Featured media preview"
                                                     className="object-cover h-full w-full"
                                                     onError={() =>
                                                         setMediaPreviewFailed(
@@ -2001,141 +1827,31 @@ export default function ArticleForm({
 
                             <div className="space-y-6">
                                 {/* Authors - Searchable Input */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="authors" className="gap-0">
-                                        Author(s)
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-
-                                    {/* Selected Authors */}
-                                    <div
-                                        className={cn(
-                                            "flex flex-wrap gap-2 p-2 border rounded-md min-h-10",
-                                            formErrors.authors &&
-                                                "border-destructive",
-                                        )}
-                                    >
-                                        {selectedAuthors.map((author, idx) => (
-                                            <Badge
-                                                key={author._id || `${idx}`}
-                                                variant="secondary"
-                                                className="px-3 py-1 text-sm flex items-center gap-1"
-                                            >
-                                                {getAuthorDisplayName(author)}
-                                                {!isLocked &&
-                                                    canManageAuthorsPerm && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handleAuthorRemove(
-                                                                    author._id,
-                                                                )
-                                                            }
-                                                            className="ml-1 hover:text-destructive"
-                                                        >
-                                                            <X className="w-3 h-3" />
-                                                        </button>
-                                                    )}
-                                            </Badge>
-                                        ))}
-                                        {selectedAuthors.length === 0 && (
-                                            <span className="text-muted-foreground text-sm">
-                                                No authors selected
-                                            </span>
-                                        )}
-                                    </div>
-                                    {formErrors.authors && (
-                                        <p className="text-xs text-destructive">
-                                            {formErrors.authors}
-                                        </p>
+                                <ContentAuthorPicker
+                                    selectedAuthors={selectedAuthors}
+                                    filteredAuthors={filteredAuthors}
+                                    searchTerm={authorSearch}
+                                    showResults={showAuthorResults}
+                                    canManage={
+                                        !isLocked &&
+                                        canManageAuthorsPerm &&
+                                        !isSubmitting
+                                    }
+                                    isAdmin={isAdmin}
+                                    isCreating={isCreatingAuthor}
+                                    error={formErrors.authors}
+                                    getAuthorDisplayName={getAuthorDisplayName}
+                                    onSearchChange={handleAuthorSearch}
+                                    onSearchKeyDown={handleAuthorEnter}
+                                    onSelect={handleAuthorSelect}
+                                    onRemove={handleAuthorRemove}
+                                    placeholder="Search for authors by name, username, or email..."
+                                    renderDetails={(author) => (
+                                        <>
+                                            {author.username} • {author.email}
+                                        </>
                                     )}
-
-                                    {/* Author Search */}
-                                    {!isLocked && canManageAuthorsPerm && (
-                                        <div className="relative">
-                                            <div className="relative">
-                                                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                                <Input
-                                                    value={authorSearch}
-                                                    onChange={(e) =>
-                                                        handleAuthorSearch(
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    onKeyDown={
-                                                        handleAuthorEnter
-                                                    }
-                                                    disabled={isCreatingAuthor}
-                                                    placeholder="Search for authors by name, username, or email..."
-                                                    className="pl-10"
-                                                />
-                                            </div>
-
-                                            {/* Search Results */}
-                                            {showAuthorResults && (
-                                                <div className="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-60 overflow-auto">
-                                                    {isCreatingAuthor ? (
-                                                        <div className="p-3 text-muted-foreground text-center">
-                                                            Creating author...
-                                                        </div>
-                                                    ) : filteredAuthors.length >
-                                                      0 ? (
-                                                        filteredAuthors.map(
-                                                            (author) => (
-                                                                <div
-                                                                    key={
-                                                                        author._id
-                                                                    }
-                                                                    className="p-3 hover:bg-muted cursor-pointer border-b last:border-b-0"
-                                                                    onClick={() =>
-                                                                        handleAuthorSelect(
-                                                                            author,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <div className="font-medium">
-                                                                        {getAuthorDisplayName(
-                                                                            author,
-                                                                        )}
-                                                                    </div>
-                                                                    <div className="text-sm text-muted-foreground">
-                                                                        {
-                                                                            author.username
-                                                                        }{" "}
-                                                                        •{" "}
-                                                                        {
-                                                                            author.email
-                                                                        }
-                                                                    </div>
-                                                                </div>
-                                                            ),
-                                                        )
-                                                    ) : (
-                                                        <div className="p-3 text-muted-foreground text-center">
-                                                            <p>
-                                                                No authors found
-                                                            </p>
-                                                            {isAdmin &&
-                                                                authorSearch.trim()
-                                                                    .length >
-                                                                    0 && (
-                                                                    <p className="text-xs mt-1">
-                                                                        Press
-                                                                        Enter to
-                                                                        create "
-                                                                        {authorSearch.trim()}
-                                                                        "
-                                                                    </p>
-                                                                )}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
+                                />
 
                                 {/* Category & sub-category */}
                                 <div className="space-y-4 sm:space-y-0 sm:flex sm:flex-row sm:gap-4">
@@ -2442,3 +2158,30 @@ export default function ArticleForm({
         </>
     );
 }
+
+/** Extracts plain text from a serialized Lexical editor state. */
+const extractTextFromEditorState = (
+    editorState?: SerializedEditorState,
+): string => {
+    if (!editorState?.root?.children) return "";
+
+    const extractTextFromNode = (node: SerializedEditorNode): string => {
+        const lexicalNode = node as LexicalNode;
+
+        if (lexicalNode.type === "text") {
+            return lexicalNode.text || "";
+        }
+        if (lexicalNode.type === "linebreak") {
+            return "\n";
+        }
+        if (Array.isArray(lexicalNode.children)) {
+            return lexicalNode.children.map(extractTextFromNode).join("");
+        }
+        return "";
+    };
+
+    return editorState.root.children.map(extractTextFromNode).join("").trim();
+};
+
+/** Normalizes text for case-insensitive comparisons. */
+const normalize = (value: string) => value.trim().toLowerCase();
